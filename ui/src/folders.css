@@ -1,0 +1,22 @@
+/* Folder chooser (export dialog, Settings > Backups). */
+.modal.folder-browser { width: min(640px, 96vw); }
+.folder-path { display: flex; gap: 4px; margin-bottom: 6px; }
+.folder-path input { flex: 1; min-width: 0; font: 12px var(--mono); }
+.folder-panes { display: flex; height: 300px; border: 1px solid var(--line); }
+.folder-places { width: 150px; flex: none; overflow: auto; border-right: 1px solid var(--line); background: var(--panel-2); padding: 2px 0; }
+.folder-group { padding: 4px 8px 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+button.folder-place { display: block; width: 100%; text-align: left; background: none; border: none; border-radius: 0; padding: 2px 8px 2px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.folder-place:hover { background: var(--title); }
+button.folder-place.current { background: var(--row-sel); }
+.folder-list { flex: 1; min-width: 0; overflow: auto; outline: none; padding: 2px 0; }
+.folder-item { padding: 1px 8px; cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; }
+.folder-item:hover { background: var(--panel-2); }
+.folder-item.selected { background: var(--row-sel); }
+.folder-list:focus-visible .folder-item.selected { outline: 1px dotted var(--accent); outline-offset: -1px; }
+.folder-empty { margin: 6px 8px; }
+.folder-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.folder-chosen { flex: 1; min-width: 0; font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-foot .buttons { margin: 0; flex: none; }
+@media (max-width: 520px) {
+  .folder-places { width: 110px; }
+}

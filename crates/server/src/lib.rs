@@ -1731,19 +1731,81 @@ struct DirListing {
     dirs: Vec<String>,
     /// Where exports go until the user picks another folder.
     default_dir: String,
+    /// Standard folders (Documents, Desktop, ...) that exist, for the chooser's side list.
+    places: Vec<Place>,
+    /// Drive roots on Windows (`C:\`, `D:\`, ...); the file system root elsewhere.
+    drives: Vec<Place>,
 }
 
-/// Folder names under a path, for the export folder browser. Empty path means the default folder.
+#[derive(Serialize)]
+struct Place {
+    name: String,
+    path: String,
+}
+
+/// Whether a folder should stay out of the chooser: dot folders, and on Windows the hidden and
+/// system ones (`$Recycle.Bin`, `System Volume Information`, `ProgramData`, ...).
+fn hidden_dir(entry: &std::fs::DirEntry) -> bool {
+    entry.file_name().to_string_lossy().starts_with('.') || hidden_attribute(entry)
+}
+
+#[cfg(windows)]
+fn hidden_attribute(entry: &std::fs::DirEntry) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const HIDDEN: u32 = 0x2;
+    const SYSTEM: u32 = 0x4;
+    entry.metadata().is_ok_and(|m| m.file_attributes() & (HIDDEN | SYSTEM) != 0)
+}
+
+#[cfg(not(windows))]
+fn hidden_attribute(_entry: &std::fs::DirEntry) -> bool {
+    false
+}
+
+fn places() -> Vec<Place> {
+    let mut out: Vec<Place> = Vec::new();
+    for (name, dir) in [("Desktop", dirs::desktop_dir()), ("Documents", dirs::document_dir()), ("Downloads", dirs::download_dir()), ("Home", dirs::home_dir())] {
+        if let Some(d) = dir.filter(|d| d.is_dir()) {
+            let path = d.display().to_string();
+            if !out.iter().any(|p| p.path == path) {
+                out.push(Place { name: name.into(), path });
+            }
+        }
+    }
+    out
+}
+
+#[cfg(windows)]
+fn drives() -> Vec<Place> {
+    // A: and B: are floppy letters; probing an empty one can stall.
+    (b'C'..=b'Z')
+        .map(|l| format!("{}:\\", l as char))
+        .filter(|root| std::fs::metadata(root).is_ok())
+        .map(|root| Place { name: format!("Drive ({})", &root[..2]), path: root })
+        .collect()
+}
+
+#[cfg(not(windows))]
+fn drives() -> Vec<Place> {
+    vec![Place { name: "Computer (/)".into(), path: "/".into() }]
+}
+
+/// Folder names under a path, for the folder chooser. Empty path means the default folder.
 async fn fs_dirs(Query(q): Query<DirsQuery>) -> Result<Json<DirListing>, ApiError> {
     let default_dir = dirs::document_dir().or_else(dirs::home_dir).unwrap_or_else(|| std::path::PathBuf::from("."));
     let default_str = default_dir.display().to_string();
-    let want = if q.path.trim().is_empty() { default_dir } else { std::path::PathBuf::from(q.path.trim()) };
+    let mut typed = q.path.trim().to_string();
+    // "D:" alone means the current folder on D: to Windows; the user means the drive root.
+    if cfg!(windows) && typed.len() == 2 && typed.ends_with(':') {
+        typed.push('\\');
+    }
+    let want = if typed.is_empty() { default_dir } else { std::path::PathBuf::from(typed) };
     let rd = std::fs::read_dir(&want).map_err(|e| ApiError(StatusCode::BAD_REQUEST, format!("Can't open {}: {e}", want.display())))?;
     let mut dirs: Vec<String> = rd
         .flatten()
         .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .filter(|e| !hidden_dir(e))
         .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| !n.starts_with('.'))
         .collect();
     dirs.sort_by_key(|n| n.to_lowercase());
     Ok(Json(DirListing {
@@ -1751,6 +1813,8 @@ async fn fs_dirs(Query(q): Query<DirsQuery>) -> Result<Json<DirListing>, ApiErro
         parent: want.parent().map(|p| p.display().to_string()).filter(|p| !p.is_empty()),
         dirs,
         default_dir: default_str,
+        places: places(),
+        drives: drives(),
     }))
 }
 

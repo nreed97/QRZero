@@ -1,4 +1,4 @@
-import type { Spot, LogStats, StatsFilter, UpdateInfo, ContestList, DxpedList, MostWanted, DxpedPlanned, PropagationReport, PotaList, PskConfig, PskView } from "./types";
+import type { Spot, LogStats, StatsFilter, UpdateInfo, ContestList, DxpedList, MostWanted, DxpedPlanned, PropagationReport, PotaList, PskConfig, PskView, DirListing } from "./types";
 import type { ClubAwards, Goals, Marathon, NtfyConfig, NtfyView, QslQueue, QslService, QslDownload, AwardHint, SlotGrid, AwardKind, AwardTable, ClusterConfig, ClusterSnapshot, QslConfig, QslOverview, QslRun, QslSecrets, CtyStatus, Equipment, Fields, FtxConfigure, FtxDecode, FtxInstance, IntegrationStatus, Integrations, ImportReport, Location, Log, LookupResult, Note, Qso, QsoFilter, RunStatus, Settings, StartupApp, StationCallsign, UdpConnection, WatchEntry, WatchHit, CtyEntityInfo } from "./types";
 
 // The session token arrives once in the URL (?token=...) and is kept for this tab.
@@ -144,7 +144,7 @@ export const api = {
   exportToFile: (logId: number, filter: QsoFilter, profile: "standard" | "full", dir: string, name: string) =>
     json<{ path: string; count: number }>("POST", `/logs/${logId}/export-file`, { filter, profile, dir, name }),
   listDirs: (path: string) =>
-    json<{ path: string; parent: string | null; dirs: string[]; default_dir: string }>("GET", `/fs/dirs?path=${encodeURIComponent(path)}`),
+    json<DirListing>("GET", `/fs/dirs?path=${encodeURIComponent(path)}`),
 
   equipment: (logId: number) => json<Equipment[]>("GET", `/logs/${logId}/equipment`),
   createEquipment: (locationId: number, kind: string, name: string, fields: Fields) =>

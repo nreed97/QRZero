@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import dgram from "node:dgram";
@@ -159,6 +159,24 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.getByLabel(/Full: every stored field/).check();
   await expect(page.getByText("2 QSOs will be exported")).toBeVisible();
   const outDir = mkdtempSync(join(tmpdir(), "qrzero-export-"));
+  await page.getByLabel("Folder").fill(outDir);
+  // The folder chooser: click selects a folder, double-click opens it, and hidden folders stay out.
+  mkdirSync(join(outDir, "picked", "inner"), { recursive: true });
+  mkdirSync(join(outDir, ".hidden"));
+  await page.getByRole("button", { name: "Browse…" }).click();
+  const chooser = page.getByRole("dialog", { name: "Choose a folder" });
+  await expect(chooser.getByRole("navigation", { name: "Places" }).getByRole("button").first()).toBeVisible();
+  const folders = chooser.getByRole("listbox", { name: "Folders" });
+  await expect(folders.getByRole("option", { name: "picked" })).toBeVisible();
+  await expect(folders.getByRole("option", { name: ".hidden" })).toHaveCount(0);
+  await folders.getByRole("option", { name: "picked" }).dblclick();
+  await expect(folders.getByRole("option", { name: "inner" })).toBeVisible();
+  await chooser.getByRole("button", { name: "Up" }).click();
+  await folders.getByRole("option", { name: "picked" }).click();
+  await expect(folders.getByRole("option", { name: "picked" })).toHaveAttribute("aria-selected", "true");
+  await chooser.screenshot({ path: "e2e-results/folder-chooser.png" });
+  await chooser.getByRole("button", { name: "Use this folder" }).click();
+  await expect(page.getByLabel("Folder")).toHaveValue(join(outDir, "picked"));
   await page.getByLabel("Folder").fill(outDir);
   await page.getByLabel("File name").fill("forty.adi");
   await page.getByRole("dialog").getByRole("button", { name: "Export", exact: true }).click();
@@ -877,6 +895,15 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   // The import earlier made a "before import" backup.
   await expect(page.locator("table.backups tbody tr", { hasText: "Before import" })).toHaveCount(1);
   // Choose another backups folder, moving the backups there, then go back to the default.
+  // The chooser opened from Settings keeps its own layout: path box on top, panes below.
+  await page.getByRole("button", { name: "Browse…" }).click();
+  const backupsChooser = page.getByRole("dialog", { name: "Choose a folder" });
+  const pathBox = (await backupsChooser.getByLabel("Folder path").boundingBox())!;
+  const listBox = (await backupsChooser.getByRole("listbox", { name: "Folders" }).boundingBox())!;
+  expect(pathBox.height).toBeLessThan(40);
+  expect(listBox.y).toBeGreaterThan(pathBox.y + pathBox.height);
+  await backupsChooser.screenshot({ path: "e2e-results/folder-chooser-settings.png" });
+  await backupsChooser.getByRole("button", { name: "Cancel" }).click();
   const otherFolder = join(tmpdir(), `qrzero-e2e-backups-${Date.now()}`);
   await page.getByLabel("Backups folder").fill(otherFolder);
   await page.getByRole("button", { name: "Use this folder" }).click();

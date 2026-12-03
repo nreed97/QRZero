@@ -358,7 +358,7 @@ button.caption svg { fill: none; stroke: currentColor; stroke-width: 1; shape-re
 
 /* Settings: sections down the left, the chosen page on the right, a steady size */
 .modal.settings { height: min(640px, 90vh); }
-.modal.settings .modal-body { display: flex; padding: 0; overflow: hidden; flex: 1; min-height: 0; }
+.modal.settings > .modal-body { display: flex; padding: 0; overflow: hidden; flex: 1; min-height: 0; }
 .settings-nav { flex: none; width: 168px; overflow: auto; padding: 6px 0; background: var(--panel-2); border-right: 1px solid var(--line); }
 .settings-nav .group + .group { margin-top: 8px; }
 .settings-nav .head { padding: 2px 12px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }

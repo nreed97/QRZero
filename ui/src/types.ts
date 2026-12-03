@@ -491,3 +491,18 @@ export interface PskSpot {
 }
 export interface PskView { config: PskConfig; state: string; connected: boolean; spots: PskSpot[] }
 export interface PotaList { spots: PotaSpot[]; fetched_at: number | null; error: string | null }
+
+export interface FolderPlace {
+  name: string;
+  path: string;
+}
+
+/** A folder's subfolders, from /fs/dirs, plus the places and drives the chooser offers. */
+export interface DirListing {
+  path: string;
+  parent: string | null;
+  dirs: string[];
+  default_dir: string;
+  places: FolderPlace[];
+  drives: FolderPlace[];
+}
