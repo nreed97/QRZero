@@ -267,7 +267,17 @@ impl CtyDb {
                 }
                 parts.pop();
             }
-            parts.iter().copied().min_by_key(|p| p.len())?
+            // W1AW's distributed operating uses W1AW/<call area digit><state> (W1AW/4KY), which
+            // would otherwise read as the prefix "4K" (Azerbaijan). Those are all United States.
+            let w1aw_region = parts.len() == 2 && parts[0] == "W1AW" && {
+                let r = parts[1].as_bytes();
+                r.len() == 3 && r[0].is_ascii_digit() && r[1].is_ascii_alphabetic() && r[2].is_ascii_alphabetic()
+            };
+            if w1aw_region {
+                parts[0]
+            } else {
+                parts.iter().copied().min_by_key(|p| p.len())?
+            }
         } else {
             &call
         };
@@ -461,6 +471,9 @@ Vienna Intl Ctr:          15:  28:  EU:   48.20:   -16.30:    -1.0:  *4U1V:
         assert_eq!(name(&db, "JA1ABC/QRP/P").as_deref(), Some("Japan"));
         assert_eq!(name(&db, "KG4AA/P").as_deref(), Some("Guantanamo Bay"));
         assert_eq!(db.lookup("N7XYZ/M").unwrap().cq, 4);
+        assert_eq!(name(&db, "W1AW/4KY").as_deref(), Some("United States"));
+        assert_eq!(name(&db, "W1AW/4KY/P").as_deref(), Some("United States"));
+        assert_eq!(name(&db, "W1AW/KH6").as_deref(), Some("Hawaii"));
         assert_eq!(db.lookup("G4ABC/MM"), None);
         assert_eq!(db.lookup("DL1ABC/AM"), None);
     }
