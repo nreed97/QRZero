@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 
 use crate::adif::{is_standard_field, write_record, Fields};
 
@@ -445,7 +445,7 @@ pub fn parse_station_data(xml: &str) -> Vec<String> {
             Ok(Event::Start(e)) | Ok(Event::Empty(e)) if e.local_name().as_ref().eq_ignore_ascii_case(b"StationData") => {
                 for attr in e.attributes().flatten() {
                     if attr.key.local_name().as_ref() == b"name" {
-                        if let Ok(v) = attr.unescape_value() {
+                        if let Ok(v) = attr.normalized_value(XmlVersion::Implicit1_0) {
                             if !v.is_empty() {
                                 names.push(v.into_owned());
                             }
