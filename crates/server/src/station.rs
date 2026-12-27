@@ -516,8 +516,10 @@ impl Hub {
         let mut idx = MarathonIndex::new(year);
         let (from, to) = (qrzero_core::marathon::year_start(year), qrzero_core::marathon::year_start(year + 1));
         let res = self.with_reader(|st| {
-            st.for_each_qso_between(log_id, &[], from, to, |_, call, _, dxcc, cqz, _| {
-                idx.add(qrzero_core::marathon::country(cty.as_deref(), call, dxcc), qrzero_core::marathon::zone(cty.as_deref(), call, cqz));
+            st.for_each_qso_between(log_id, &[], from, to, |q| {
+                if qrzero_core::marathon::eligible(q.call, q.band, q.prop_mode) {
+                    idx.add(qrzero_core::marathon::country(cty.as_deref(), q.call, q.dxcc), qrzero_core::marathon::zone(cty.as_deref(), q.call, q.cqz));
+                }
             })
         });
         match res {
@@ -554,7 +556,7 @@ impl Hub {
             .map(|a| qrzero_core::awards::goal_hits(&a.index.hints(&q, goals.counts), goals, band, mode));
         let mut stale = false;
         let marathon = match &inner.marathon {
-            Some((id, idx)) if goals.marathon && Some(*id) == log_id && qrzero_core::awards::goal_allows(goals, band, mode) => {
+            Some((id, idx)) if goals.marathon && Some(*id) == log_id && qrzero_core::awards::goal_allows(goals, band, mode) && qrzero_core::marathon::eligible(call, band, None) => {
                 stale = idx.year != year;
                 idx.need(country.as_ref().map(|(k, _)| k.as_str()), q.cq_zone).filter(|_| !stale)
             }
@@ -808,9 +810,10 @@ impl Hub {
         }
         if let Some((id, idx)) = self.lock().marathon.as_mut() {
             let year = f.get("QSO_DATE").and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
-            if *id == log_id && year == Some(idx.year) {
+            let call = f.get("CALL").map_or("", |c| c.as_str());
+            let eligible = qrzero_core::marathon::eligible(call, f.get("BAND").map(String::as_str), f.get("PROP_MODE").map(String::as_str));
+            if *id == log_id && year == Some(idx.year) && eligible {
                 let cty = self.cty();
-                let call = f.get("CALL").map_or("", |c| c.as_str());
                 let dxcc = f.get("DXCC").and_then(|d| d.parse().ok());
                 let cqz = f.get("CQZ").and_then(|z| z.trim().parse().ok());
                 idx.add(qrzero_core::marathon::country(cty.as_deref(), call, dxcc), qrzero_core::marathon::zone(cty.as_deref(), call, cqz));

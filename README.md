@@ -237,7 +237,7 @@ The **Awards** pane tracks **DXCC**, **WAS**, **WAZ**, **WPX**, **WAC**, **ITU z
 
 ![Awards](docs/screenshots/awards.png)
 
-The **Marathon** button counts the countries and CQ zones worked in one calendar year, for all modes together or for CW, Phone or Digital alone. Deleted entities that come in with an imported log are counted and marked.
+The **Marathon** button counts the countries and CQ zones worked in one calendar year, for all modes together, for CW, Phone or Digital alone, or for the Classic overlay (CW and SSB). Deleted entities that come in with an imported log are counted and marked.
 
 ![DX Marathon](docs/screenshots/awards-marathon.png)
 

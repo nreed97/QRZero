@@ -255,6 +255,18 @@ pub enum Sort {
     Call,
 }
 
+/// One QSO's facts for the DX Marathon, from [`Store::for_each_qso_between`].
+pub struct MarathonQso<'a> {
+    pub id: i64,
+    pub call: &'a str,
+    pub time_on: i64,
+    pub dxcc: Option<u32>,
+    pub cqz: Option<u32>,
+    pub mode: Option<&'a str>,
+    pub band: Option<&'a str>,
+    pub prop_mode: Option<&'a str>,
+}
+
 pub struct Store {
     conn: Connection,
 }
@@ -787,20 +799,21 @@ impl Store {
         Ok(min.zip(max))
     }
 
-    /// Calls `f` with (id, call, time_on, DXCC, CQ zone) for each QSO from `since` to before
-    /// `until` (Unix seconds), optionally only for some station callsigns. For the DX Marathon.
+    /// Calls `f` for each QSO from `since` to before `until` (Unix seconds), optionally only for
+    /// some station callsigns. For the DX Marathon.
     pub fn for_each_qso_between(
         &self,
         log_id: i64,
         callsigns: &[String],
         since: i64,
         until: i64,
-        mut f: impl FnMut(i64, &str, i64, Option<u32>, Option<u32>, Option<&str>),
+        mut f: impl FnMut(MarathonQso<'_>),
     ) -> Result<()> {
         let marks = vec!["?"; callsigns.len()].join(", ");
         let calls = if callsigns.is_empty() { String::new() } else { format!(" AND station_callsign IN ({marks})") };
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT id, call, time_on, dxcc, json_extract(fields, '$.CQZ'), mode FROM qsos
+            "SELECT id, call, time_on, dxcc, json_extract(fields, '$.CQZ'), mode, band,
+                    json_extract(fields, '$.PROP_MODE') FROM qsos
              WHERE log_id = ?1 AND time_on >= ?2 AND time_on < ?3{calls}"
         ))?;
         let mut args: Vec<Value> = vec![log_id.into(), since.into(), until.into()];
@@ -815,7 +828,18 @@ impl Store {
                 _ => None,
             };
             let mode: Option<String> = r.get(5)?;
-            f(r.get(0)?, &call, r.get(2)?, dxcc.and_then(|d| u32::try_from(d).ok()), cqz, mode.as_deref());
+            let band: Option<String> = r.get(6)?;
+            let prop_mode: Option<String> = r.get(7)?;
+            f(MarathonQso {
+                id: r.get(0)?,
+                call: &call,
+                time_on: r.get(2)?,
+                dxcc: dxcc.and_then(|d| u32::try_from(d).ok()),
+                cqz,
+                mode: mode.as_deref(),
+                band: band.as_deref(),
+                prop_mode: prop_mode.as_deref(),
+            });
         }
         Ok(())
     }

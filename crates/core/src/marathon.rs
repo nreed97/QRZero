@@ -1,5 +1,6 @@
 //! CQ DX Marathon: the countries (DXCC entities plus the WAE-only ones) and CQ zones worked
 //! in one calendar year. No confirmations are needed; the score is countries plus zones.
+//! Contacts the rules leave out (other bands, /MM, /AM, repeaters) are skipped.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -49,8 +50,47 @@ pub struct Marathon {
     pub score: usize,
 }
 
+/// The bands the rules allow.
+const BANDS: [&str; 11] = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m"];
+
+/// ADIF PROP_MODE values for contacts through a relay: repeaters, EchoLink, IRLP, the internet
+/// and satellites.
+const RELAYS: [&str; 5] = ["RPT", "ECH", "IRL", "INTERNET", "SAT"];
+
+/// Whether a QSO may be claimed: 160 through 6 m, not with a maritime or aeronautical mobile,
+/// and not through a relay. A QSO without a band is kept, as there is nothing to judge it by.
+pub fn eligible(call: &str, band: Option<&str>, prop_mode: Option<&str>) -> bool {
+    let is_any = |v: &str, list: &[&str]| list.iter().any(|x| x.eq_ignore_ascii_case(v.trim()));
+    band.is_none_or(|b| is_any(b, &BANDS))
+        && !prop_mode.is_some_and(|p| is_any(p, &RELAYS))
+        && !call.split('/').skip(1).any(|s| is_any(s, &["MM", "AM"]))
+}
+
+/// Whether a QSO counts for the Classic overlay, which takes only CW and SSB.
+pub fn classic(mode: &str) -> bool {
+    ["CW", "SSB", "USB", "LSB"].iter().any(|m| m.eq_ignore_ascii_case(mode.trim()))
+}
+
+/// DXCC numbers of the United Kingdom's countries: England, Isle of Man, Northern Ireland,
+/// Jersey, Scotland, Guernsey and Wales.
+const UK: [u32; 7] = [223, 114, 265, 122, 279, 106, 294];
+const ENGLAND: u32 = 223;
+
+/// A G, M or 2E call with no regional letter (G0ABC, M3QRS, 2E0XYZ, also /P and the like). Its
+/// station may be anywhere in the United Kingdom, so the rules score every one as England.
+fn uk_without_region(call: &str) -> bool {
+    let mut parts = call.trim().split('/');
+    let base = parts.next().unwrap_or("").to_ascii_uppercase();
+    let rest = ["2E", "G", "M"].iter().find_map(|p| base.strip_prefix(p));
+    rest.is_some_and(|r| {
+        let letters = r.trim_start_matches(|c: char| c.is_ascii_digit());
+        letters.len() < r.len() && !letters.is_empty() && letters.bytes().all(|b| b.is_ascii_alphabetic())
+    }) && parts.all(|s| ["P", "M", "A", "QRP", "LH", "J", "R", "B"].iter().any(|x| x.eq_ignore_ascii_case(s)) || (s.len() == 1 && s.as_bytes()[0].is_ascii_digit()))
+}
+
 /// The Marathon country for a QSO: the country file's entity for `call` (WAE-only ones
 /// included), unless the QSO's DXCC field names another DXCC entity (LoTW's, say).
+/// UK calls without a regional letter are England whatever the file or the QSO says.
 /// Keyed by the entity's primary prefix, so DXCC and WAE entities share one list.
 pub fn country(cty: Option<&CtyDb>, call: &str, dxcc: Option<u32>) -> Option<(String, String)> {
     let by_dxcc = |d: u32| {
@@ -58,6 +98,9 @@ pub fn country(cty: Option<&CtyDb>, call: &str, dxcc: Option<u32>) -> Option<(St
             .map(|e| (e.prefix.clone(), e.name.clone()))
             .unwrap_or_else(|| (format!("DXCC {d}"), crate::awards::deleted_dxcc(d).map_or_else(|| format!("DXCC {d}"), str::to_string)))
     };
+    if uk_without_region(call) && dxcc.is_none_or(|d| UK.contains(&d)) {
+        return Some(by_dxcc(ENGLAND));
+    }
     match (cty.and_then(|c| c.lookup(call)), dxcc) {
         (Some(e), Some(d)) if e.dxcc.is_some_and(|x| x != d) => Some(by_dxcc(d)),
         (Some(e), _) => Some((e.prefix, e.name)),
@@ -179,6 +222,43 @@ K,United States,291,NA,5,8,37.53,91.67,5.0,K W =W1AW(4);
 I,Italy,248,EU,15,28,42.82,-12.58,-1.0,I;
 *IT9,Sicily,248,EU,15,28,37.50,-14.00,-1.0,IT9;
 ";
+
+    #[test]
+    fn leaves_out_what_the_rules_exclude() {
+        for band in ["160m", "60M", "6m"] {
+            assert!(eligible("K1ABC", Some(band), None), "{band}");
+        }
+        for band in ["2m", "4m", "70cm", "630m"] {
+            assert!(!eligible("K1ABC", Some(band), None), "{band}");
+        }
+        assert!(eligible("K1ABC", None, None));
+        assert!(eligible("K1ABC/M", Some("20m"), Some("F2")));
+        assert!(!eligible("K1ABC/MM", Some("20m"), None));
+        assert!(!eligible("K1ABC/am/P", Some("20m"), None));
+        assert!(eligible("AM/G4ABC", Some("20m"), None), "AM as a prefix is Spain");
+        for prop in ["RPT", "ECH", "IRL", "Internet", "SAT"] {
+            assert!(!eligible("K1ABC", Some("10m"), Some(prop)), "{prop}");
+        }
+        assert!(classic("CW") && classic("ssb") && classic("LSB"));
+        assert!(!classic("FM") && !classic("AM") && !classic("FT8"));
+    }
+
+    #[test]
+    fn uk_calls_without_a_region_are_england() {
+        let cty = CtyDb::parse(
+            "G,England,223,EU,14,27,52.77,1.47,0.0,2E G M;\nGM,Scotland,279,EU,14,27,56.82,4.18,0.0,2M GM MM =G1ABC;\n",
+        )
+        .unwrap();
+        let c = |call: &str, dxcc| country(Some(&cty), call, dxcc).map(|(k, _)| k);
+        for call in ["G0ABC", "g1abc", "M3QRS", "2E0XYZ", "G0ABC/P", "G1ABC/QRP"] {
+            assert_eq!(c(call, Some(279)).as_deref(), Some("G"), "{call}");
+            assert_eq!(c(call, None).as_deref(), Some("G"), "{call}");
+        }
+        assert_eq!(c("GM3ABC", None).as_deref(), Some("GM"));
+        assert_eq!(c("MM0ABC", Some(279)).as_deref(), Some("GM"));
+        assert_eq!(c("GM/G0ABC", None).as_deref(), Some("GM"));
+        assert_eq!(country(None, "G0ABC", Some(294)).unwrap().0, "DXCC 223");
+    }
 
     #[test]
     fn countries_include_wae_and_keep_the_first_qso() {
