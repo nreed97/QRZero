@@ -125,7 +125,7 @@ The log grid stays fast at any size. Search by call (with `*` wildcards), narrow
 
 The right-click menu acts on the selected rows: edit, fill from QRZ, view on QRZ.com, spot to the cluster, send through your UDP connections, mark OQRS and card status, queue a card or answer one that arrived, export and delete. Double-click a QSO to edit it in its own window, grouped as Contact, Their location, My station, QSL (a table for LoTW, card, eQSL, QRZ and Club Log) and Other fields. **All ADIF fields** at the bottom edits everything stored with the QSO. To set the same optional field on many QSOs at once (a contest ID, a comment, a POTA reference), select them and choose **Bulk edit**, which can also move QSOs to another log.
 
-![QSO editor](docs/screenshots/qso-editor.png)
+<img src="docs/screenshots/qso-editor.png" alt="QSO editor" width="640">
 
 ## Radios and rotator
 
@@ -175,7 +175,7 @@ The **FTx monitor** collects the decodes from every running WSJT-X and JTDX in o
 
 ![Call boxes](docs/screenshots/ftx-callboxes.png)
 
-![FTx alerts and filters](docs/screenshots/ftx-alerts.png)
+<img src="docs/screenshots/ftx-alerts.png" alt="FTx alerts and filters" width="540">
 
 ## DX cluster, band map and watch list
 
