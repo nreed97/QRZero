@@ -565,7 +565,11 @@ impl Hub {
             inner.marathon = None;
             drop(inner);
             let hub = self.clone();
-            tokio::task::spawn_blocking(move || hub.build_marathon());
+            tokio::task::spawn_blocking(move || {
+                hub.build_marathon();
+                // Spots kept from before the count, this one included, are flagged now.
+                hub.emit(json!({"type": "qso_noted"}));
+            });
         }
         (hits, marathon)
     }
