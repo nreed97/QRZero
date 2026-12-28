@@ -133,12 +133,12 @@ pub struct Watch {
 }
 
 /// Portable designators that don't change where a station is.
-fn is_modifier(p: &str) -> bool {
+pub(crate) fn is_modifier(p: &str) -> bool {
     matches!(p, "P" | "M" | "MM" | "AM" | "QRP" | "A" | "B" | "R" | "LH" | "J") || (p.len() == 1 && p.as_bytes()[0].is_ascii_digit())
 }
 
 /// The part of a call that says where it is: EA8/G4ABC and G4ABC/EA8 give EA8, G4ABC/P gives G4ABC.
-fn location_part(call: &str) -> &str {
+pub(crate) fn location_part(call: &str) -> &str {
     let mut parts: Vec<&str> = call.split('/').filter(|p| !p.is_empty()).collect();
     while parts.len() > 1 && is_modifier(parts[parts.len() - 1]) {
         parts.pop();

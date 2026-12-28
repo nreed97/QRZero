@@ -91,6 +91,18 @@ async fn dxpedition_list_needs_and_alerts() {
     )
     .await;
 
+    // The scorecard counts this operation's call during its dates, not an earlier use of it.
+    let today = chrono::Utc::now().format("%Y%m%d").to_string();
+    for (date, c) in [(today.as_str(), "JA7XYZ/P"), ("20200101", "JA7XYZ")] {
+        let band = if date == "20200101" { "40m" } else { "15m" };
+        call(
+            reqwest::Method::POST,
+            &format!("/logs/{log}/qsos"),
+            Some(json!({"location_id": null, "fields": {"CALL": c, "QSO_DATE": date, "TIME_ON": "0001", "BAND": band, "MODE": "CW"}})),
+        )
+        .await;
+    }
+
     assert_eq!(get("/dxpeditions").await["items"], json!([]), "nothing fetched yet");
     let mut list = Value::Null;
     for _ in 0..100 {
@@ -173,6 +185,14 @@ async fn dxpedition_list_needs_and_alerts() {
     let by = |c: &str| list["items"].as_array().unwrap().iter().find(|i| i["call"] == c).unwrap().clone();
     assert_eq!(by("JA7XYZ")["spot"]["freq_hz"], 18_080_000, "the latest spot");
     assert_eq!(by("VP8LP")["spot"]["call"], "VP8LP/P");
+    let squares: Vec<(String, String, bool, bool)> = by("JA7XYZ")["slots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| (s["band"].as_str().unwrap().into(), s["group"].as_str().unwrap().into(), s["worked"].as_bool().unwrap(), !s["spot"].is_null()))
+        .collect();
+    let want = [("15m", true, false), ("17m", false, true), ("20m", false, true)];
+    assert_eq!(squares, want.map(|(b, w, sp)| (b.to_string(), "CW".to_string(), w, sp)));
     assert_eq!(by("VP8LP")["spot"]["comment"], "CW up 1");
     assert_eq!(by("W2UPC")["spot"], Value::Null);
     let watch_hits = get("/watch/hits").await;

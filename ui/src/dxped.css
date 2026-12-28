@@ -5,3 +5,16 @@
 .dxped-need { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .dxped-foot { padding: 2px 8px; border-top: 1px solid var(--line); flex: 0 0 auto; }
 .watch-edit-row input[type="date"] { margin-left: 3px; }
+.dxped-open { border: 0; background: none; padding: 0; width: 14px; color: var(--muted); font-size: 10px; cursor: pointer; }
+.dxped-on { color: var(--new); font-weight: 700; }
+/* The scorecard sits inside the list's table, so it undoes that table's row and cell styles. */
+.dxped-pane .watch-table.hits tbody tr.dxped-card, .dxped-pane .watch-table.hits tbody tr.dxped-card:hover, .dxped-pane .watch-table.hits tbody tr.dxped-card tr:hover { background: none; cursor: default; }
+.dxped-pane .dxped-card > td { padding: 0; white-space: normal; overflow: visible; }
+/* As wide as the pane, not the list, and it stays put when the list is scrolled sideways. */
+.dxped-pane .dxped-card .dxcc-slots { position: sticky; left: 0; box-sizing: border-box; width: 100cqw; max-width: 470px; border-top: 0; margin: 0; padding: 2px 14px 5px 18px; }
+.dxped-pane .dxped-card .dxcc-slots table { width: 100%; table-layout: fixed; }
+.dxped-pane .dxped-card .dxcc-slots th { position: static; background: none; padding: 0; font: 11px var(--mono); border: 0; border-bottom: 1px solid var(--line); text-align: center; }
+.dxped-pane .dxped-card .dxcc-slots th:first-child { width: 28px; text-align: left; border-color: transparent; }
+.dxped-pane .dxped-card .dxcc-slots td { height: 17px; min-width: 0; padding: 0; border: 1px solid var(--line); color: var(--text); text-align: center; }
+.dxped-pane .dxped-card .dxcc-slots td.worked { color: var(--muted); }
+.dxped-pane .dxped-card .dxcc-slots td.now { background: var(--row-sel); color: var(--text); font-weight: 700; cursor: pointer; }

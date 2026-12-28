@@ -122,7 +122,7 @@ export default function SharedPane({ id, ctx, act }: { id: PaneId; ctx: PopConte
     case "watch":
       return <WatchPane ctx={ctx} act={act} />;
     case "dxped":
-      return <DxpedPane act={act} />;
+      return <DxpedPane act={act} refreshKey={ctx.refreshKey} />;
     case "needed":
       return <NeededPane onPick={act.onPick} onSettings={clusterSettings} />;
     case "contests":

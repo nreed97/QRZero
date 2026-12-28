@@ -360,6 +360,7 @@ export interface WatchHit {
 }
 export interface DxpedNeed { unknown: boolean; new_dxcc: boolean; bands: string[]; modes: string[] }
 export interface DxpedSpot { call: string; freq_hz: number; band: string | null; mode: string; comment: string; grid: string | null; time: number }
+export interface DxpedSquare { band: string; group: "CW" | "PHONE" | "DIGITAL"; worked: boolean; spot: DxpedSpot | null }
 export interface DxpedItem {
   /** Only hand-added ones have an id. */
   id: number;
@@ -376,6 +377,7 @@ export interface DxpedItem {
   need: DxpedNeed;
   needed: boolean;
   spot: DxpedSpot | null;
+  slots: DxpedSquare[];
 }
 export interface DxpedList { items: DxpedItem[]; fetched_at: number | null; error: string | null; url: string }
 /** Club Log's Most Wanted: DXCC entity code to rank (1 is the most wanted). */
