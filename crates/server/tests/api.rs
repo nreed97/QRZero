@@ -208,6 +208,28 @@ async fn log_import_search_export() {
 }
 
 #[tokio::test]
+async fn best_time_uses_the_country_and_its_neighbours() {
+    let api = Api::new(String::new()).await;
+    let cty = "JA,Japan,339,AS,25,45,36.4,-138.38,-9.0,JA;\nHL,Republic of Korea,137,AS,25,44,36.23,-127.9,-9.0,HL;\n";
+    let resp = api.http.post(format!("{}/cty", api.base)).header("x-qrzero-token", &api.token).body(cty).send().await.unwrap();
+    assert_eq!(resp.status(), 200);
+    let log = api.post("/logs", json!({"name": "Best"})).await["id"].as_i64().unwrap();
+    for (call, date) in [("HL1ABC", "20260301"), ("JA1ABC", "20260302"), ("HL2XYZ", "20260705")] {
+        api.post(&format!("/logs/{log}/qsos"), json!({"fields": {"CALL": call, "QSO_DATE": date, "TIME_ON": "2215", "BAND": "20m", "MODE": "CW"}})).await;
+    }
+    let r = api.get(&format!("/logs/{log}/best-time?dxcc=339&grid=EN26")).await;
+    assert_eq!((r["name"].as_str(), r["country_qsos"].as_u64(), r["qsos"].as_u64()), (Some("Japan"), Some(1), Some(3)), "{r}");
+    assert_eq!((r["bets"][0]["band"].as_str(), r["bets"][0]["days"].as_u64()), (Some("20m"), Some(3)));
+    let alone = api.get(&format!("/logs/{log}/best-time?dxcc=339&grid=EN26&radius=0")).await;
+    assert_eq!(alone["qsos"], 1);
+    // Around March leaves the July QSO out.
+    assert_eq!(api.get(&format!("/logs/{log}/best-time?dxcc=339&grid=EN26&month=3")).await["qsos"], 2);
+    assert_eq!(api.get(&format!("/logs/{log}/best-time?dxcc=339&mode=phone")).await["qsos"], 0);
+    let (status, _) = api.call(reqwest::Method::GET, &format!("/logs/{log}/best-time?dxcc=999"), None).await;
+    assert_eq!(status, 400);
+}
+
+#[tokio::test]
 async fn dx_marathon_counts_one_year() {
     let api = Api::new(String::new()).await;
     let log = api.get("/logs").await[0]["id"].as_i64().unwrap();

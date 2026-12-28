@@ -24,7 +24,7 @@ Search tip: each Rust module starts with a `//!` doc comment saying what it is, 
 - QSO fields, bands and modes: `model.rs`, `band.rs`.
 - DXCC resolution from the country file: `cty.rs`. "Have I worked it?" sets: `worked.rs`.
 - Awards (DXCC, WAS, WAZ, WPX and the rest): `awards.rs`. CW club awards (SKCC, CWops, NAQCC, FISTS): `cwclubs.rs`.
-- Log statistics (the Statistics window's filtered text summary and map points): `stats.rs`. CQ DX Marathon (countries and zones per year): `marathon.rs`.
+- Log statistics (the Statistics window's filtered text summary and map points): `stats.rs`. CQ DX Marathon (countries and zones per year): `marathon.rs`. Best time to try a country (bands by UTC hour from the log): `besttime.rs`.
 - QSL services: uploads in `qsl.rs`; confirmation downloads, eQSL and matching in `confirm.rs`.
 - Callsign lookup: `qrz.rs`, `hamqth.rs`.
 - Tests: `crates/core/tests` (`perf.rs` is the ignored large-log speed test).
@@ -53,7 +53,7 @@ Search tip: each Rust module starts with a `//!` doc comment saying what it is, 
 
 - App shell, docked and pop-out layout: `App.tsx`, `components/Workspace.tsx`, `components/Popout.tsx`, `workspace.ts`.
 - Frameless windows (QRZero's own title bar, and the title commands it sends the desktop shell): `frame.ts`, `components/WindowControls.tsx`.
-- Panes and dialogs: `components/*.tsx`, named for what they show (for example `LogGrid`, `ClusterPane`, `SpottedMePane`, `PskPane`, `BandMapPane`, `AwardsPane`, `QslDialog`, `StatsDialog`, `SettingsDialog`; `FolderBrowser` is the folder chooser of the export dialog and the Backups settings; `ScopePicker` is the shared "which QSOs" chooser of the export and bulk edit dialogs). Header and radio readout: `MainMenu.tsx`, `VfoBar.tsx`.
+- Panes and dialogs: `components/*.tsx`, named for what they show (for example `LogGrid`, `ClusterPane`, `SpottedMePane`, `PskPane`, `BestTimeDialog`, `BandMapPane`, `AwardsPane`, `QslDialog`, `StatsDialog`, `SettingsDialog`; `FolderBrowser` is the folder chooser of the export dialog and the Backups settings; `ScopePicker` is the shared "which QSOs" chooser of the export and bulk edit dialogs). Header and radio readout: `MainMenu.tsx`, `VfoBar.tsx`.
 - Server calls: `api.ts` (everything goes over `/api`). Live events: `live.ts`. Shared types: `types.ts`. The user's mode list (`modes.ts`, ADIF mode table in `adifModes.ts`, edited in `components/ModesSettings.tsx`; its CW/Phone/Digital choices reach the server's `awards::mode_group` through the `modes` preference).
 - Per-feature helpers and saved preferences sit beside the components as `*.ts` and `*.css`. Settings search index: `settingsIndex.ts`. Keyboard shortcuts: `shortcuts.ts`, `shortcutKeys.ts`.
 - End-to-end tests: `ui/e2e/*.spec.ts` (Playwright; `smoke.spec.ts` is the broad one, config in `ui/playwright.config.ts`).

@@ -290,6 +290,23 @@ export interface AwardColumn { key: string; worked: number; confirmed: number; v
 /** WAS Triple Play: states confirmed through LoTW on each mode group since 2009, and on all three. */
 export interface TriplePlay { cw: number; phone: number; digital: number; all: number }
 /** The first QSO of a year with one DX Marathon country or zone. */
+export interface BestTime {
+  name: string;
+  lat: number;
+  lon: number;
+  /** Kilometres from home. */
+  distance: number | null;
+  /** How far around the country the QSOs counted reach, km; 0: the country alone. */
+  radius: number;
+  country_qsos: number;
+  qsos: number;
+  near: { name: string; qsos: number }[];
+  bands: { band: string; hours: { days: number; qsos: number; calls: string[] }[] }[];
+  /** Days on the air in each UTC hour. */
+  on_air: number[];
+  bets: { band: string; from: number; to: number; days: number }[];
+}
+
 export interface MarathonHit { key: string; name: string; call: string; date: string; id: number; cw: boolean; phone: boolean; digital: boolean }
 export interface Marathon { year: number; years: number[]; countries: MarathonHit[]; zones: MarathonHit[]; missing_zones: number[]; score: number }
 export interface AwardTable { award: AwardKind; columns: AwardColumn[]; rows: AwardRow[]; total: number; triple_play?: TriplePlay }

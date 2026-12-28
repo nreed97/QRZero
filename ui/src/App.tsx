@@ -34,9 +34,10 @@ const BulkEditDialog = lazy(() => import("./components/BulkEditDialog"));
 const HelpView = lazy(() => import("./components/HelpView"));
 const AboutDialog = lazy(() => import("./components/AboutDialog"));
 const StatsDialog = lazy(() => import("./components/StatsDialog"));
+const BestTimeDialog = lazy(() => import("./components/BestTimeDialog"));
 const SetupWizard = lazy(() => import("./components/SetupWizard"));
 
-type Dialog = "import" | "export" | "bulk" | "settings" | "help" | "wizard" | "qsl" | "qslqueue" | "stats" | "about" | null;
+type Dialog = "import" | "export" | "bulk" | "settings" | "help" | "wizard" | "qsl" | "qslqueue" | "stats" | "besttime" | "about" | null;
 
 /** Where a pane goes back to when its window closes. */
 const HOME: Partial<Record<PaneId, [PaneId, Zone]>> = {
@@ -733,6 +734,15 @@ export default function App() {
         )}
         {(dialog === "qsl" || dialog === "qslqueue") && logId !== null && <QslDialog tab={dialog === "qsl" ? "online" : "queue"} logId={logId} callsigns={activeCalls} locations={locations} onClose={() => setDialog(null)} />}
         {dialog === "stats" && logId !== null && <StatsDialog logId={logId} onClose={() => setDialog(null)} />}
+        {dialog === "besttime" && logId !== null && (
+          <BestTimeDialog
+            logId={logId}
+            grid={location?.fields.MY_GRIDSQUARE ?? ""}
+            units={general.units}
+            dxcc={Number(paneEntry.fields.DXCC || dxStation?.DXCC || (paneCall && dxEntity?.dxcc) || 0)}
+            onClose={() => setDialog(null)}
+          />
+        )}
         {dialog === "help" && <HelpView onClose={() => setDialog(null)} />}
         {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}
       </Suspense>
