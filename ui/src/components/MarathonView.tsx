@@ -3,19 +3,45 @@ import { api } from "../api";
 import { localGet, localSet } from "../prefs";
 import type { Marathon, QsoFilter } from "../types";
 
+/** The score a year had reached by the end of `date` (YYYY-MM-DD): each hit is dated by its first QSO. */
+function scoreBy(m: Marathon, date: string) {
+  const countries = m.countries.filter((h) => h.date <= date).length;
+  const zones = m.zones.filter((h) => h.date <= date).length;
+  return { countries, zones, score: countries + zones };
+}
+
+/** How this year's score stands against the previous year's on the same UTC date. */
+function compare(now: Marathon, last: Marathon) {
+  const day = new Date().toISOString().slice(5, 10);
+  const date = `${last.year}-${day === "02-29" ? "02-28" : day}`;
+  const then = scoreBy(last, date);
+  const d = now.score - then.score;
+  return { date, ...then, standing: d === 0 ? "level" : d > 0 ? `${d} ahead` : `${-d} behind` };
+}
+
 /** CQ DX Marathon: countries and CQ zones worked in one calendar year. */
 export default function MarathonView({ logId, call, stamp, onShowQsos }: { logId: number; call: string; stamp: number; onShowQsos: (f: QsoFilter) => void }) {
   const [year, setYear] = useState<number | undefined>(undefined);
   const [mode, setMode] = useState<string>(() => localGet("qrzero.marathonMode", "mixed"));
   const [data, setData] = useState<Marathon | null>(null);
+  // The year before, fetched only beside the current year.
+  const [last, setLast] = useState<Marathon | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
     let live = true;
     setErr("");
+    const calls = call ? [call] : [];
     api
-      .marathon(logId, { calls: call ? [call] : [], year, mode })
-      .then((d) => live && setData(d))
+      .marathon(logId, { calls, year, mode })
+      .then(async (d) => {
+        const current = d.year === new Date().getUTCFullYear() && d.years.includes(d.year - 1);
+        const before = current ? await api.marathon(logId, { calls, year: d.year - 1, mode }) : null;
+        if (live) {
+          setData(d);
+          setLast(before);
+        }
+      })
       .catch((e) => live && setErr(e.message));
     return () => {
       live = false;
@@ -26,6 +52,7 @@ export default function MarathonView({ logId, call, stamp, onShowQsos }: { logId
   if (!data) return null;
   const zones = new Map(data.zones.map((z) => [Number(z.key), z]));
   const countries = [...data.countries].reverse();
+  const then = last && last.year === data.year - 1 ? compare(data, last) : null;
   return (
     <div className="award-scroll">
       <div className="club-head">
@@ -41,6 +68,11 @@ export default function MarathonView({ logId, call, stamp, onShowQsos }: { logId
         Score <span className="marathon-score">{data.score}</span>{" "}
         <span className="muted small">({data.countries.length} countries + {data.zones.length} zones)</span>
       </div>
+      {then && (
+        <div className="ftx-msg small muted marathon-compare">
+          By {then.date} you had {then.score} ({then.countries} countries + {then.zones} zones). Now: {then.standing}.
+        </div>
+      )}
       <table className="award-table club-table marathon-zones">
         <caption className="muted small">CQ zones: {data.missing_zones.length === 0 ? "all 40 worked" : `${data.missing_zones.length} still needed`}</caption>
         <tbody>
