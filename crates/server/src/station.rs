@@ -376,6 +376,8 @@ struct Inner {
     rigs: Vec<RigConn>,
     radios: BTreeMap<String, Radio>,
     worked: Option<(i64, WorkedIndex)>,
+    /// QSOs noted since start, so a count of the log that one arrived during is done again.
+    noted: u64,
     /// Award cells of one log, with the QSO version they reflect.
     awards: Option<AwardCells>,
     /// What cluster spots are flagged for.
@@ -513,16 +515,27 @@ impl Hub {
         let Some(log_id) = log_id.filter(|_| on) else { return };
         let year = chrono::Datelike::year(&chrono::Utc::now());
         let cty = self.cty();
-        let mut idx = MarathonIndex::new(year);
         let (from, to) = (qrzero_core::marathon::year_start(year), qrzero_core::marathon::year_start(year + 1));
-        let res = self.with_reader(|st| {
-            st.for_each_qso_between(log_id, &[], from, to, |_, call, _, dxcc, cqz, _| {
-                idx.add(qrzero_core::marathon::country(cty.as_deref(), call, dxcc), qrzero_core::marathon::zone(cty.as_deref(), call, cqz));
-            })
-        });
-        match res {
-            Ok(()) => self.lock().marathon = Some((log_id, idx)),
-            Err(e) => tracing::warn!("marathon index: {e}"),
+        loop {
+            let before = self.lock().noted;
+            let mut idx = MarathonIndex::new(year);
+            let res = self.with_reader(|st| {
+                st.for_each_qso_between(log_id, &[], from, to, |_, call, _, dxcc, cqz, _| {
+                    idx.add(qrzero_core::marathon::country(cty.as_deref(), call, dxcc), qrzero_core::marathon::zone(cty.as_deref(), call, cqz));
+                })
+            });
+            match res {
+                Ok(()) => {
+                    let mut inner = self.lock();
+                    // A QSO logged while counting may be missing from this count.
+                    if inner.noted != before {
+                        continue;
+                    }
+                    inner.marathon = Some((log_id, idx));
+                }
+                Err(e) => tracing::warn!("marathon index: {e}"),
+            }
+            return;
         }
     }
 
@@ -697,14 +710,22 @@ impl Hub {
         let hub = self.clone();
         let cty = hub.cty.read().unwrap_or_else(|p| p.into_inner()).clone();
         tokio::task::spawn_blocking(move || {
-            match hub.with_reader(|st| st.worked_index(log_id, |call| cty.as_ref()?.lookup(call)?.dxcc)) {
-                Ok(idx) => {
-                    let mut inner = hub.lock();
-                    if inner.active.log_id == Some(log_id) {
-                        inner.worked = Some((log_id, idx));
+            loop {
+                let before = hub.lock().noted;
+                match hub.with_reader(|st| st.worked_index(log_id, |call| cty.as_ref()?.lookup(call)?.dxcc)) {
+                    Ok(idx) => {
+                        let mut inner = hub.lock();
+                        // A QSO logged while counting may be missing from this count.
+                        if inner.noted != before {
+                            continue;
+                        }
+                        if inner.active.log_id == Some(log_id) {
+                            inner.worked = Some((log_id, idx));
+                        }
                     }
+                    Err(e) => tracing::warn!("worked index: {e}"),
                 }
-                Err(e) => tracing::warn!("worked index: {e}"),
+                break;
             }
             if let Err(e) = hub.build_award_cells(log_id) {
                 tracing::warn!("award index: {e}");
@@ -798,6 +819,8 @@ impl Hub {
 
     /// Records a newly logged QSO in the worked-before sets.
     pub fn note_qso(&self, log_id: i64, f: &Fields) {
+        // Before the sets are updated: see `rebuild_worked`.
+        self.lock().noted += 1;
         // The award cells take the QSO only if it is the one change since they were
         // counted; otherwise they are stale and get recounted when next asked.
         if let Ok(version) = self.with_store(|st| st.qso_version()) {

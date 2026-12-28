@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { usePopup } from "./usePopup";
 import { show, useOverrides, SHORTCUTS, bindingFor } from "../shortcuts";
 
-export type MenuAction = "import" | "export" | "bulk" | "qsl" | "qslqueue" | "stats" | "settings" | "help" | "about";
+export type MenuAction = "import" | "export" | "bulk" | "qsl" | "qslqueue" | "stats" | "besttime" | "settings" | "help" | "about";
 
 const ITEMS: { id: MenuAction; label: string }[] = [
   { id: "import", label: "Import ADIF…" },
@@ -11,6 +11,7 @@ const ITEMS: { id: MenuAction; label: string }[] = [
   { id: "qsl", label: "QSL: LoTW, QRZ, Club Log…" },
   { id: "qslqueue", label: "QSL Queue…" },
   { id: "stats", label: "Statistics…" },
+  { id: "besttime", label: "Best time to try…" },
   { id: "settings", label: "Settings…" },
   { id: "help", label: "Help" },
   { id: "about", label: "About QRZero" },
@@ -33,7 +34,7 @@ export default function MainMenu({ onPick }: { onPick: (a: MenuAction) => void }
         <div className="layout-pop" role="menu">
           {ITEMS.map((it, i) => (
             <Fragment key={it.id}>
-              {i === 6 && <hr />}
+              {i === 7 && <hr />}
               <button role="menuitem" className="item" onClick={() => { setOpen(false); onPick(it.id); }}>
                 {it.label}
                 {hintOf(it.id) && <span className="where">{hintOf(it.id)}</span>}
