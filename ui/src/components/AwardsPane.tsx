@@ -85,10 +85,9 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
   const clubs = CLUBS.filter((a) => !hidden.includes(a.key));
   const marathonOn = !hidden.includes("marathon");
   // The award last looked at may have been switched off in Settings: fall back to the first one still on.
-  // The chase list is about DXCC, so it goes with that award.
-  const chaseOn = !hidden.includes("dxcc");
-  const none = awards.length + clubs.length === 0 && !marathonOn;
-  const current: AwardKind | OtherKind = hidden.includes(opts.award) || (opts.award === "chase" && !chaseOn) ? (awards[0]?.key ?? (marathonOn ? "marathon" : clubs[0]?.key) ?? "dxcc") : opts.award;
+  const chaseOn = !hidden.includes("chase");
+  const none = awards.length + clubs.length === 0 && !marathonOn && !chaseOn;
+  const current: AwardKind | OtherKind = hidden.includes(opts.award) ? (awards[0]?.key ?? (marathonOn ? "marathon" : chaseOn ? "chase" : clubs[0]?.key) ?? "dxcc") : opts.award;
   const isTable = (k: AwardKind | OtherKind): k is AwardKind => k !== "marathon" && k !== "chase" && !isClub(k);
 
   const set = (patch: Partial<Opts>) => {
@@ -160,7 +159,7 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
   return (
     <div className="ftx awards">
       <div className="grid-tools">
-        {(awards.length > 0 || marathonOn) && <nav className="seg" aria-label="Award">
+        {(awards.length > 0 || marathonOn || chaseOn) && <nav className="seg" aria-label="Award">
           {awards.map((a) => (
             <button key={a.key} className={current === a.key ? "on" : ""} onClick={() => set({ award: a.key })}>{a.name}</button>
           ))}

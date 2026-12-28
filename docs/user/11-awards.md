@@ -60,7 +60,7 @@ Each cell is V when a credited QSO falls in that cell; a cell with only plain co
 
 ## To confirm
 
-**To confirm**, beside the Marathon button, lists what you have worked for DXCC and never had confirmed: entities, and the modes and bands of entities you already have. It counts what DXCC accepts: LoTW, paper cards and credit already granted. eQSL, QRZ and Club Log matches don't count. 60 m and 70 cm are left out, since no DXCC award uses them. It is shown while DXCC is ticked in **Settings**, **Awards**.
+**To confirm**, beside the Marathon button, lists what you have worked for DXCC and never had confirmed: entities, and the modes and bands of entities you already have. It counts what DXCC accepts: LoTW, paper cards and credit already granted. eQSL, QRZ and Club Log matches don't count. 60 m and 70 cm are left out, since no DXCC award uses them. If you don't chase awards, untick **To confirm** in **Settings**, **Awards** to hide it.
 
 Entities that would add to your DXCC total come first, then those missing a mode (CW, Phone, Digital), then those missing only bands. Within each group, the more band and mode slots an entity would add the higher it is, and a band where you are short of 100 for 5BDXCC counts double. Use **Show** to list only one kind, and pick a callsign at the top to count only that call.
 

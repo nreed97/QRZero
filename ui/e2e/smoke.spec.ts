@@ -973,6 +973,16 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.locator(".chase-table tbody tr").first().click();
   await expect(page.locator(".chase-detail").getByRole("button", { name: "Queue card" }).first()).toBeVisible();
   await page.screenshot({ path: "e2e-results/awards-chase.png" });
+  // It has its own tick in Settings, for those who don't chase awards.
+  await fromMenu(page, "Settings…");
+  await page.getByRole("button", { name: "Awards", exact: true }).click();
+  await page.getByRole("checkbox", { name: /^To confirm/ }).uncheck();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("button", { name: "To confirm", exact: true })).toHaveCount(0);
+  await fromMenu(page, "Settings…");
+  await page.getByRole("button", { name: "Awards", exact: true }).click();
+  await page.getByRole("checkbox", { name: /^To confirm/ }).check();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // The DX Marathon counts one year at a time; these QSOs are from 2024.
   await page.getByRole("button", { name: "Marathon", exact: true }).click();
   await page.getByLabel("Marathon year").selectOption("2024");
