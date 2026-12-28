@@ -3,7 +3,7 @@ import { api } from "../api";
 import type { PopContext } from "../bus";
 import { onLive, useInstances, useRadios } from "../live";
 import { BANDS, MODE_GROUP_NAME, bandForFreq, modeGroup } from "../modes";
-import { needLabel, needRank } from "../needed";
+import { needLabel, needLabels, needRank } from "../needed";
 import { usePota, potaNeeds, isPotaWorked, potaWorkedMode } from "../pota";
 import { potaPick } from "./PotaPane";
 import { localGet, localSet } from "../prefs";
@@ -103,8 +103,8 @@ function needText(n: Spot["needed"]): string {
   return out.join(" ");
 }
 
-/** The first need of a spot, short enough for the band map label. */
-const spotNeedText = (s: Spot) => needLabel(s).replace(/^New /, "") || (s.needed?.new_grid ? "grid" : "");
+/** The first need of a spot, short enough for the band map label (the tooltip has them all in full). */
+const spotNeedText = (s: Spot) => (s.marathon ? "Marathon" : needLabel(s).replace(/^New /, "") || (s.needed?.new_grid ? "grid" : ""));
 
 /** One thing to place beside the scale. */
 interface Item {
@@ -267,7 +267,7 @@ export default function BandMapPane({ ctx, act }: { ctx: PopContext; act: PaneAc
           style={{ ...style, opacity: Math.max(0.4, 1 - (age / fadeOver) * 0.6) }}
           onClick={() => act.onPick({ call: s.call, grid: null, band: s.band, mode: s.mode, freq_hz: s.freq_hz, tx_freq_hz: s.tx_freq_hz ?? undefined })}
           onDoubleClick={() => act.onPick({ call: s.call, grid: null, band: s.band, mode: s.mode, freq_hz: s.freq_hz, tx_freq_hz: s.tx_freq_hz ?? undefined, qsy: true })}
-          title={`${s.call}  ${(s.freq_hz / 1000).toFixed(1)} kHz  ${s.mode}${group ? ` (${MODE_GROUP_NAME[group]})` : ""}\n${s.entity?.name ?? ""}\nSpotted by ${s.spotter} at ${s.time.slice(0, 2)}:${s.time.slice(2, 4)}${s.comment ? `\n${s.comment}` : ""}\nClick to fill in; double-click to fill in and tune`}
+          title={`${s.call}  ${(s.freq_hz / 1000).toFixed(1)} kHz  ${s.mode}${group ? ` (${MODE_GROUP_NAME[group]})` : ""}\n${s.entity?.name ?? ""}\nSpotted by ${s.spotter} at ${s.time.slice(0, 2)}:${s.time.slice(2, 4)}${s.comment ? `\n${s.comment}` : ""}${need ? `\n${needLabels(s).join(", ") || need}` : ""}\nClick to fill in; double-click to fill in and tune`}
         >
           <span className="call">{s.call}</span>
           <span className="age">{ageText(age)}</span>
