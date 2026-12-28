@@ -738,6 +738,10 @@ pre.udp-sent { font: 11px var(--mono); background: var(--panel-2); border: 1px s
 .needed-toast { display: flex; align-items: flex-start; background: var(--panel); color: var(--text); border: 1px solid var(--new); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 .needed-toast-body { flex: 1; text-align: left; background: none; border: 0; padding: 5px 8px; color: inherit; font: inherit; cursor: pointer; }
 .needed-toast-body b { color: var(--new); }
+.opening-toast { cursor: default; }
+.opening-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; flex-wrap: wrap; }
+.opening-row .prefix { width: 6em; text-transform: uppercase; }
+input.opening-num { width: 4.5em; }
 .needed-row.mode-cw .mode { color: var(--mode-cw); font-weight: 700; }
 .needed-row.mode-digital .mode { color: var(--mode-digital); font-weight: 700; }
 .needed-row.mode-phone .mode { color: var(--mode-phone); font-weight: 700; }
