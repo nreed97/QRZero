@@ -408,6 +408,14 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await stats.getByRole("tab", { name: "Map" }).click();
   await expect(stats.getByRole("img", { name: "Map of the places worked" })).toBeVisible();
   await stats.screenshot({ path: "e2e-results/stats-map.png" });
+  // The year picture switches to one year, and saves as a PNG.
+  await stats.getByRole("tab", { name: "Year picture" }).click();
+  await expect(stats.getByRole("img", { name: /^\d{4} in review picture$/ })).toBeVisible();
+  await expect(stats.getByLabel("Period")).not.toHaveValue("all");
+  const saved = page.waitForEvent("download");
+  await stats.getByRole("button", { name: "Save picture" }).click();
+  expect((await saved).suggestedFilename()).toMatch(/-\d{4}-in-review\.png$/);
+  await stats.screenshot({ path: "e2e-results/stats-year.png" });
   await stats.getByRole("button", { name: "Close", exact: true }).last().click();
   await expect(stats).toHaveCount(0);
   // About names the installed version and links to the project.

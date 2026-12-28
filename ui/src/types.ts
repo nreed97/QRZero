@@ -464,6 +464,14 @@ export interface LogStats {
   text: string;
   /** Places worked, biggest first: a 4-character grid square, or an entity's middle when the QSO has no grid. */
   points: { lat: number; lon: number; qsos: number; label: string }[];
+  active_days: number;
+  /** For the year picture: entities first worked in the period (oldest first), the farthest contacts and the user's own calls. */
+  new_entities: { name: string; call: string; time_on: number; confirmed: boolean; lat: number; lon: number }[];
+  best_dx: { call: string; name: string; km: number; time_on: number; band: string; mode: string; lat: number; lon: number; my_lat: number; my_lon: number }[];
+  station_calls: { name: string; qsos: number }[];
+  bands: { band: string; qsos: number; entities: number }[];
+  modes: { mode: string; group: string; qsos: number }[];
+  continents: { cont: string; qsos: number; entities: number }[];
   /** Years and bands with QSOs; they don't change with the filters. */
   years_available: number[];
   bands_available: string[];

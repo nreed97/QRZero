@@ -858,7 +858,7 @@ impl Store {
         let marks = vec!["?"; callsigns.len()].join(", ");
         let calls = if callsigns.is_empty() { String::new() } else { format!(" AND station_callsign IN ({marks})") };
         let band = if filter.band.is_some() { " AND band = ?" } else { "" };
-        let mut stmt = self.conn.prepare(&format!("SELECT call, time_on, dxcc, fields, band, {SHOWN_MODE} FROM qsos WHERE log_id = ?{calls}{band}"))?;
+        let mut stmt = self.conn.prepare(&format!("SELECT call, time_on, dxcc, fields, band, {SHOWN_MODE}, station_callsign FROM qsos WHERE log_id = ?{calls}{band}"))?;
         let mut args: Vec<Value> = vec![log_id.into()];
         args.extend(callsigns.iter().map(|c| Value::from(c.to_ascii_uppercase())));
         args.extend(filter.band.iter().map(|b| Value::from(b.clone())));
@@ -909,6 +909,7 @@ impl Store {
                 continue;
             }
             q.band = r.get::<_, Option<String>>(4)?.unwrap_or_default();
+            q.station_call = r.get::<_, Option<String>>(6)?.unwrap_or_default();
             let raw = r.get_ref(3)?.as_str().map_err(rusqlite::Error::from)?;
             let x: Facts = serde_json::from_str(raw)?;
             q.grid = x.GRIDSQUARE.as_deref().unwrap_or_default().to_string();
