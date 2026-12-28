@@ -28,6 +28,8 @@ pub struct NtfyConfig {
     pub level: u8,
     /// Send watch list and DXpedition alerts.
     pub watch: bool,
+    /// Send band opening alerts.
+    pub openings: bool,
     /// ntfy priority, 1 (min) to 5 (max).
     pub priority: u8,
     /// Minutes before the same call, band and mode is sent again.
@@ -36,7 +38,7 @@ pub struct NtfyConfig {
 
 impl Default for NtfyConfig {
     fn default() -> Self {
-        NtfyConfig { enabled: false, server: "https://ntfy.sh".into(), topic: String::new(), needed: true, level: 0, watch: true, priority: 3, repeat_min: 30 }
+        NtfyConfig { enabled: false, server: "https://ntfy.sh".into(), topic: String::new(), needed: true, level: 0, watch: true, openings: true, priority: 3, repeat_min: 30 }
     }
 }
 
@@ -134,6 +136,14 @@ impl Notify {
             return;
         }
         self.send(watch_message(hit));
+    }
+
+    /// Sends a band opening alert (the openings watcher limits how often).
+    pub fn opening(self: &std::sync::Arc<Self>, msg: Message) {
+        let c = self.config();
+        if c.enabled && c.openings && !c.topic.trim().is_empty() {
+            self.send(msg);
+        }
     }
 
     /// Sends in the background; the outcome shows in [`Notify::status`].
