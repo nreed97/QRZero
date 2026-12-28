@@ -1007,6 +1007,11 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.getByRole("tab", { name: "Log", exact: true }).click();
 
   // Awards you don't chase can be switched off in Settings; they leave the Awards pane.
+  // Keeps the last copy of the window settings that this window saved to the database.
+  let savedCopy = "";
+  page.on("request", (r) => {
+    if (r.method() === "PUT" && r.url().endsWith("/api/prefs/ui.local")) savedCopy = r.postData() ?? "";
+  });
   await fromMenu(page, "Settings…");
   await page.getByRole("button", { name: "Awards", exact: true }).click();
   await page.screenshot({ path: "e2e-results/settings-awards-on.png" });
@@ -1024,12 +1029,17 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await expect(page.getByRole("button", { name: "FISTS" })).toHaveCount(0);
   await page.screenshot({ path: "e2e-results/awards-no-cw.png" });
   // The choice survives a restart: the desktop app's browser storage is new each launch, so only the database copy counts.
-  await expect.poll(async () => JSON.stringify(await (await page.request.get("/api/prefs/ui.local", { headers })).json())).toContain("qrzero.awards_off");
+  const hidden = () => [...(JSON.parse(savedCopy || "{}")["qrzero.awards_off"]?.off ?? [])].sort();
+  await expect.poll(hidden).toEqual(["cwops", "fists", "naqcc", "skcc"]);
+  // The other specs save over the same database copy, so hand the reloaded window the one this window wrote.
+  const afterRestart = savedCopy;
+  await page.route("**/api/prefs/ui.local", (r) => (r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: afterRestart }) : r.continue()));
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole("tab", { name: "Awards" }).click();
   await expect(page.getByRole("button", { name: "WAZ" })).toBeVisible();
   await expect(page.getByRole("button", { name: "SKCC" })).toHaveCount(0);
+  await page.unroute("**/api/prefs/ui.local");
   await fromMenu(page, "Settings…");
   await page.getByRole("button", { name: "Awards", exact: true }).click();
   await page.getByRole("button", { name: "Select all" }).click();
