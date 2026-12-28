@@ -251,7 +251,7 @@ The **Awards** pane tracks **DXCC**, **WAS**, **WAZ**, **WPX**, **WAC**, **ITU z
 
 ![Awards](docs/screenshots/awards.png)
 
-The **Marathon** button counts the countries and CQ zones worked in one calendar year, for all modes together or for CW, Phone or Digital alone. Deleted entities that come in with an imported log are counted and marked.
+The **Marathon** button counts the countries and CQ zones worked in one calendar year, for all modes together or for CW, Phone or Digital alone. Deleted entities that come in with an imported log are counted and marked. For the current year it also shows how far ahead or behind you are on the same date last year, and a spot the Marathon needs is marked on the band map.
 
 ![DX Marathon](docs/screenshots/awards-marathon.png)
 
@@ -275,7 +275,9 @@ The **SKCC**, **CWops**, **NAQCC** and **FISTS** buttons count from the club num
 
 ## Alerts on your phone
 
-QRZero can send its alerts to your phone or another computer through **ntfy**, a free push service with no account needed: a needed station on the cluster, a watch list hit or a DXpedition you still need. Turn it on in **Settings → Alerts**, subscribe to the topic QRZero makes up in the ntfy app, and click **Send test**. Alerts go out only while QRZero is running and connected to the cluster.
+QRZero can send its alerts to your phone or another computer through **ntfy**, a free push service with no account needed: a needed station on the cluster, a watch list hit or a DXpedition you still need. Turn it on in **Settings → Alerts**, subscribe to the topic QRZero makes up in the ntfy app, and click **Send test**. Alerts go out only while QRZero is running, and cluster alerts need the cluster connected.
+
+The same page has **band opening alerts**: pick a band and a continent or country, and QRZero tells you when receivers near your grid square start hearing stations from there, using PSK Reporter's live feed. It pops up, sounds or goes to your phone, and is off until you turn it on.
 
 ![Alerts settings](docs/screenshots/settings-alerts.png)
 
