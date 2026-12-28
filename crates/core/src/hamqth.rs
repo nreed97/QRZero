@@ -225,6 +225,17 @@ fn to_adif(q: &BTreeMap<String, String>) -> Fields {
     if !mail.is_empty() {
         f.insert("QRZ_ADDRESS".into(), mail);
     }
+    // QSL habits, as QRZ gives them: "1" yes, "0" no, left out when HamQTH says "?".
+    for (k, v) in [("QRZ_BUREAU", "qsl"), ("QRZ_DIRECT", "qsldirect"), ("QRZ_LOTW", "lotw"), ("QRZ_EQSL", "eqsl")] {
+        let flag = match q.get(v).map(|s| s.trim()) {
+            Some("Y") => Some("1"),
+            Some("N") => Some("0"),
+            _ => None,
+        };
+        if let Some(flag) = flag {
+            f.insert(k.to_string(), flag.to_string());
+        }
+    }
     if let Some(lat) = q.get("latitude").and_then(|v| v.parse::<f64>().ok()) {
         f.insert("LAT".into(), adif_coord(lat, 'N', 'S'));
     }
@@ -274,6 +285,18 @@ mod tests {
         assert_eq!(f["GRIDSQUARE"], "jo70gg");
         assert_eq!(f["LAT"], "N050 04.200");
         assert_eq!(f["LON"], "E014 31.200");
+    }
+
+    #[test]
+    fn qsl_habits_skip_unknown() {
+        let r = parse_response(
+            r#"<HamQTH><search><callsign>ok2cqr</callsign><qsl_via>OK1RR</qsl_via><qsl>N</qsl><qsldirect>Y</qsldirect><lotw>?</lotw></search></HamQTH>"#,
+        )
+        .unwrap();
+        let f = to_adif(&r.search);
+        assert_eq!(f["QSL_VIA"], "OK1RR");
+        assert_eq!((f["QRZ_BUREAU"].as_str(), f["QRZ_DIRECT"].as_str()), ("0", "1"));
+        assert!(!f.contains_key("QRZ_LOTW") && !f.contains_key("QRZ_EQSL"));
     }
 
     #[test]
