@@ -519,3 +519,40 @@ export interface DirListing {
   places: FolderPlace[];
   drives: FolderPlace[];
 }
+
+/** How to ask for a confirmation (`qrzero_core::chase::Route`). */
+export type ChaseRoute = "upload" | "oqrs" | "check" | "card" | "maybe_oqrs" | "unknown" | "wait" | "asked" | "no_qsl";
+
+export interface ChaseCandidate {
+  id: number;
+  call: string;
+  date: string;
+  band: string;
+  mode: string;
+  fills: string[];
+  ask: { route: ChaseRoute; how: string; why: string };
+  sent: string[];
+  matched: string[];
+  qsl_via: string;
+  card_sent: boolean;
+  oqrs: boolean;
+}
+
+export interface ChaseEntity {
+  dxcc: number;
+  name: string;
+  deleted: boolean;
+  new_entity: boolean;
+  modes: string[];
+  bands: string[];
+  candidates: ChaseCandidate[];
+}
+
+export interface ChaseList {
+  entities: ChaseEntity[];
+  new_entities: number;
+  mode_slots: number;
+  band_slots: number;
+  five_short: Record<string, number>;
+  lotw_users_date: string | null;
+}
