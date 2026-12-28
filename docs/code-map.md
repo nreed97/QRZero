@@ -24,7 +24,7 @@ Search tip: each Rust module starts with a `//!` doc comment saying what it is, 
 - QSO fields, bands and modes: `model.rs`, `band.rs`.
 - DXCC resolution from the country file: `cty.rs`. "Have I worked it?" sets: `worked.rs`.
 - Awards (DXCC, WAS, WAZ, WPX and the rest): `awards.rs`. CW club awards (SKCC, CWops, NAQCC, FISTS): `cwclubs.rs`.
-- Log statistics (the Statistics window's filtered text summary and map points): `stats.rs`. CQ DX Marathon (countries and zones per year): `marathon.rs`.
+- Log statistics (the Statistics window's filtered text summary and map points): `stats.rs`. CQ DX Marathon (countries and zones per year): `marathon.rs`. DXCC confirmation chase list and how to ask for each: `chase.rs`.
 - QSL services: uploads in `qsl.rs`; confirmation downloads, eQSL and matching in `confirm.rs`.
 - Callsign lookup: `qrz.rs`, `hamqth.rs`.
 - Tests: `crates/core/tests` (`perf.rs` is the ignored large-log speed test).
@@ -40,7 +40,7 @@ Search tip: each Rust module starts with a `//!` doc comment saying what it is, 
 - API routes, app state and settings: `lib.rs`. Binary entry point: `main.rs`.
 - The live station (rig connections, WSJT-X/N1MM/Pst over UDP, event stream): `station.rs`.
 - Cluster connection and spot flagging (and the Spotted me list of the user's own calls): `cluster.rs`. Watch list: `watch.rs`.
-- Online uploads and QSL queues: `qsl.rs`. Label printing: `label.rs`.
+- Online uploads and QSL queues: `qsl.rs`. Confirmation chase list and the LoTW user list download (only on request): `chase.rs`. Label printing: `label.rs`.
 - Push alerts through ntfy (needed spots, watch list, DXpeditions): `notify.rs`.
 - Custom UDP connections and relay: `udp_out.rs`. Programs started with QRZero: `startup.rs`.
 - Backups API: `backups.rs`. Update check: `updates.rs`.

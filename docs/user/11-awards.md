@@ -58,6 +58,28 @@ Each cell is V when a credited QSO falls in that cell; a cell with only plain co
 - Pick one of your callsigns to count only QSOs made with it. Most awards are issued to one callsign.
 - Click a row to see its QSOs in the log. Click the button above the log (for example **DXCC 291 ×**) to show everything again.
 
+## To confirm
+
+**To confirm**, beside the Marathon button, lists what you have worked for DXCC and never had confirmed: entities, and the modes and bands of entities you already have. It counts what DXCC accepts: LoTW, paper cards and credit already granted. eQSL, QRZ and Club Log matches don't count. 60 m and 70 cm are left out, since no DXCC award uses them. It is shown while DXCC is ticked in **Settings**, **Awards**.
+
+Entities that would add to your DXCC total come first, then those missing a mode (CW, Phone, Digital), then those missing only bands. Within each group, the more band and mode slots an entity would add the higher it is, and a band where you are short of 100 for 5BDXCC counts double. Use **Show** to list only one kind, and pick a callsign at the top to count only that call.
+
+Each line names one QSO to ask about and how:
+
+- **OQRS**: their QSL note mentions Club Log OQRS.
+- **Check details, or send a card**: they have uploaded to LoTW since your QSO, but it hasn't matched. Check the call, time, band and mode.
+- **Card direct**, **Card via bureau** or **Card via** a manager: what their QSL note says.
+- **Look for OQRS on Club Log**: Club Log has matched the QSO, so their log is there. Not every station offers OQRS.
+- **Wait for LoTW**: they use LoTW but haven't uploaded since the QSO, or their note says LoTW.
+- **Upload to LoTW**: you haven't sent this QSO to LoTW yet.
+- **Not known**: nothing in your log says. Their QRZ.com page may.
+
+The QSL note is the QSO's **QSL via** field, which a callsign lookup fills in. It is free text written by the other station, and QRZero only picks out plain words like OQRS, direct or bureau, so read the note itself before you send money or a card.
+
+Click a line to see the newest few QSOs that could fill each missing slot, what has already been sent, and buttons to **Queue card** (it joins the card queue), **Mark OQRS** (after you have asked on Club Log), open their **QRZ.com** page or **Club Log** log search, and show them **In log**. The **Already asked** column names stations you have a card out to or queued for, or have requested by OQRS. Tick **Hide already asked** to leave out entities with nothing else to ask.
+
+QRZero can't tell who uses LoTW on its own. **Get LoTW user list** downloads ARRL's list of users and the date each last uploaded (a few MB). It is downloaded only when you click, so click **Update list** now and then.
+
 ## DX Marathon
 
 The **Marathon** button shows one calendar year of the CQ DX Marathon: the countries and CQ zones you have worked that year. Pick the year in the box at the top; it starts on the current one. The score is countries plus zones. No confirmations are needed, so every QSO counts, on any band. The mode box next to the year is **Mixed** to start with, which counts every mode; pick **CW**, **Phone** or **Digital** to count only QSOs in that mode group, for a single-mode entry. Your choice is remembered.

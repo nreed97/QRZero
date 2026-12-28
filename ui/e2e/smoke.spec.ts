@@ -967,6 +967,12 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.getByRole("button", { name: "DXCC", exact: true }).click();
   await expect(page.locator(".ftx-msg", { hasText: "Honor Roll" })).toBeVisible();
   await page.screenshot({ path: "e2e-results/awards-dxcc.png" });
+  // To confirm: what is worked for DXCC and not confirmed, with the QSOs to ask about.
+  await page.getByRole("button", { name: "To confirm", exact: true }).click();
+  await expect(page.locator(".chase-head")).toContainText("to confirm");
+  await page.locator(".chase-table tbody tr").first().click();
+  await expect(page.locator(".chase-detail").getByRole("button", { name: "Queue card" }).first()).toBeVisible();
+  await page.screenshot({ path: "e2e-results/awards-chase.png" });
   // The DX Marathon counts one year at a time; these QSOs are from 2024.
   await page.getByRole("button", { name: "Marathon", exact: true }).click();
   await page.getByLabel("Marathon year").selectOption("2024");

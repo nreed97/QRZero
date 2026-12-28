@@ -3,6 +3,7 @@ import { api } from "../api";
 import { onLive } from "../live";
 import { localGet, localSet } from "../prefs";
 import { useAwardsOff, useTrackVerified } from "../awardsPref";
+import ChaseView from "./ChaseView";
 import ClubAwards from "./ClubAwards";
 import MarathonView from "./MarathonView";
 import type { AwardKind, AwardTable, QsoFilter, StationCallsign } from "../types";
@@ -29,8 +30,8 @@ const CLUBS: { key: ClubKind; name: string }[] = [
 
 type ClubKind = "skcc" | "cwops" | "naqcc" | "fists";
 const isClub = (k: string): k is ClubKind => CLUBS.some((c) => c.key === k);
-/** Views that aren't an award table: the CW clubs and the DX Marathon. */
-type OtherKind = ClubKind | "marathon";
+/** Views that aren't an award table: the CW clubs, the DX Marathon and the confirmation chase list. */
+type OtherKind = ClubKind | "marathon" | "chase";
 
 /** Awards with a fixed list, so unworked rows are shown (the rest only list what you have worked). */
 const FIXED = new Set<AwardKind>(["dxcc", "was", "waz", "wac", "itu"]);
@@ -84,9 +85,11 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
   const clubs = CLUBS.filter((a) => !hidden.includes(a.key));
   const marathonOn = !hidden.includes("marathon");
   // The award last looked at may have been switched off in Settings: fall back to the first one still on.
+  // The chase list is about DXCC, so it goes with that award.
+  const chaseOn = !hidden.includes("dxcc");
   const none = awards.length + clubs.length === 0 && !marathonOn;
-  const current: AwardKind | OtherKind = hidden.includes(opts.award) ? (awards[0]?.key ?? (marathonOn ? "marathon" : clubs[0]?.key) ?? "dxcc") : opts.award;
-  const isTable = (k: AwardKind | OtherKind): k is AwardKind => k !== "marathon" && !isClub(k);
+  const current: AwardKind | OtherKind = hidden.includes(opts.award) || (opts.award === "chase" && !chaseOn) ? (awards[0]?.key ?? (marathonOn ? "marathon" : clubs[0]?.key) ?? "dxcc") : opts.award;
+  const isTable = (k: AwardKind | OtherKind): k is AwardKind => k !== "marathon" && k !== "chase" && !isClub(k);
 
   const set = (patch: Partial<Opts>) => {
     const next = { ...opts, ...patch };
@@ -127,6 +130,7 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
 
   const club = isClub(current) ? current : null;
   const marathon = current === "marathon";
+  const chase = current === "chase";
   const rows = useMemo(() => (table ? (opts.needed ? table.rows.filter((r) => r.cells.mixed !== "confirmed" && r.cells.mixed !== "verified") : table.rows) : []), [table, opts.needed]);
   // Columns (bands and modes) switched off for this award; totals and counts still use every column.
   const off = opts.hideCols[current] ?? [];
@@ -135,7 +139,7 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
   const award = AWARDS.find((a) => a.key === current) ?? AWARDS[0];
   const summary = useMemo(() => (table && table.award === current ? summarize(table) : null), [table, current]);
   const fiveTotal = summary ? FIVE_BANDS.reduce((n, b) => n + summary.five[b], 0) : 0;
-  const mixed = club || marathon ? undefined : table?.columns.find((c) => c.key === "mixed");
+  const mixed = club || marathon || chase ? undefined : table?.columns.find((c) => c.key === "mixed");
 
   const show = (key: string) => {
     if (current === "dxcc") onShowQsos({ dxcc: Number(key) });
@@ -161,6 +165,7 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
             <button key={a.key} className={current === a.key ? "on" : ""} onClick={() => set({ award: a.key })}>{a.name}</button>
           ))}
           {marathonOn && <button className={marathon ? "on" : ""} onClick={() => set({ award: "marathon" })}>Marathon</button>}
+          {chaseOn && <button className={chase ? "on" : ""} onClick={() => set({ award: "chase" })} title="DXCC entities, modes and bands worked but not confirmed, and how to ask">To confirm</button>}
         </nav>}
         {clubs.length > 0 && <nav className="seg" aria-label="CW club award">
           {clubs.map((a) => (
@@ -171,7 +176,7 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
           <option value="">All my callsigns</option>
           {callsigns.map((c) => <option key={c.id}>{c.callsign}</option>)}
         </select>
-        {!club && !marathon && <>
+        {!club && !marathon && !chase && <>
         <span className="muted small">Confirmed by:</span>
         <label className="check"><input type="checkbox" checked={opts.lotw} onChange={(e) => set({ lotw: e.target.checked })} /> LoTW</label>
         <label className="check"><input type="checkbox" checked={opts.paper} onChange={(e) => set({ paper: e.target.checked })} /> Cards</label>
@@ -217,6 +222,7 @@ export default function AwardsPane({ logId, callsigns, onShowQsos }: { logId: nu
       {err && <div className="ftx-msg small err">{err}</div>}
       {club && <ClubAwards logId={logId} kind={club} call={opts.call} stamp={stamp} />}
       {marathon && <MarathonView logId={logId} call={opts.call} stamp={stamp} onShowQsos={onShowQsos} />}
+      {chase && <ChaseView logId={logId} call={opts.call} stamp={stamp} onShowQsos={onShowQsos} />}
       {table && isTable(current) && (
         <div className="award-scroll">
           <table className="award-table">
