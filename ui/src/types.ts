@@ -113,6 +113,8 @@ export interface FtxDecode {
   freq_hz: number;
   entity: Entity | null;
   needed: Needed | null;
+  /** A DX Marathon country or zone not yet worked this year, while Marathon alerts are on. */
+  marathon?: Spot["marathon"];
   low_confidence: boolean;
   /** Short label of the instance it came from, e.g. "Slice A · WSJT-X". */
   source: string;
