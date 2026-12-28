@@ -146,10 +146,10 @@ When none of that applies, it says *Nothing new for awards, all confirmed*. The 
 - The awards to chase: **DXCC**, **WAZ**, **WPX**, **WAC**, **ITU** and **IOTA**. These are the ones a spot can be placed in from its call, band and mode (IOTA only when the spot comment gives a reference like `OC-001`). DXCC is ticked to begin with.
 - **Flag a new band** and **Flag a new mode** (CW, Phone, Digital) for something you have already worked.
 - **Flag worked but not confirmed**: a slot you have worked but not had confirmed, as another chance at a confirmation. Tick which confirmations count.
-- **DX Marathon**: a country (DXCC or WAE) or CQ zone not yet worked this calendar year. Switch it off when you aren't entering the Marathon. While it is on, QRZero keeps a small list of this year's countries and zones; off, it keeps nothing.
+- **DX Marathon**: a country (DXCC or WAE) or CQ zone not yet worked this calendar year, on spots and on FT8/FT4 decodes in the FTx monitor. Switch it off when you aren't entering the Marathon. While it is on, QRZero keeps a small list of this year's countries and zones; off, it keeps nothing.
 - **Bands** and **Modes**: spots on other bands or modes are never flagged, for any of the above.
 
-Changes apply at once, to the spots already listed too. The QSO panel's award lines and the FTx monitor aren't affected.
+Changes apply at once, to the spots already listed too. The QSO panel's award lines aren't affected. Of these settings, the FTx monitor follows only **DX Marathon**, with its **Bands** and **Modes**; its other flags have their own settings (see **FTx monitor**).
 
 ## Where the data comes from
 

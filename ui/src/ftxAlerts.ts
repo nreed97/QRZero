@@ -3,7 +3,7 @@ import { localGet, localSet } from "./prefs";
 import type { FtxDecode } from "./types";
 
 /** What makes a decode stand out, most important first. */
-export type AlertKind = "toMe" | "watched" | "newDxcc" | "newBand" | "newMode" | "newGrid" | "newCall" | "newCallBand" | "cq";
+export type AlertKind = "toMe" | "watched" | "newDxcc" | "marathon" | "newBand" | "newMode" | "newGrid" | "newCall" | "newCallBand" | "cq";
 
 export interface AlertStyle { on: boolean; color: string }
 
@@ -23,6 +23,7 @@ export const ALERTS: { kind: AlertKind; name: string; tag: string; help: string 
   { kind: "toMe", name: "Calling you", tag: "ME", help: "The message has your callsign in it" },
   { kind: "watched", name: "Watch list", tag: "WL", help: "The station is on your watch list" },
   { kind: "newDxcc", name: "New DXCC", tag: "DXCC", help: "A country you have never worked" },
+  { kind: "marathon", name: "Marathon", tag: "MAR", help: "A country or CQ zone not yet worked this year (needs DX Marathon ticked in Settings, Awards, Spot flags)" },
   { kind: "newBand", name: "New band", tag: "BAND", help: "A country you have not worked on this band" },
   { kind: "newMode", name: "New mode", tag: "MODE", help: "A country you have not worked in this mode" },
   { kind: "newGrid", name: "New grid", tag: "GRID", help: "A grid square you have not worked on this band (6 m and up)" },
@@ -38,6 +39,7 @@ export const DEFAULT_ALERTS: FtxAlertConfig = {
     toMe: { on: true, color: "#e5534b" },
     watched: { on: true, color: "#c88be0" },
     newDxcc: { on: true, color: "#e8a33d" },
+    marathon: { on: true, color: "#f07fa8" },
     newBand: { on: true, color: "#d8c25a" },
     newMode: { on: true, color: "#4fc4c4" },
     newGrid: { on: true, color: "#8fb0f0" },
@@ -92,9 +94,10 @@ export function alertsOf(d: FtxDecode): AlertKind[] {
   const n = d.needed;
   if (d.to_me) out.push("toMe");
   if (d.watched) out.push("watched");
+  if (n?.new_dxcc && d.call) out.push("newDxcc");
+  if (d.marathon) out.push("marathon");
   if (n && d.call) {
-    if (n.new_dxcc) out.push("newDxcc");
-    else {
+    if (!n.new_dxcc) {
       if (n.new_band) out.push("newBand");
       if (n.new_mode) out.push("newMode");
     }
@@ -124,7 +127,8 @@ function ignored(call: string, list: string): boolean {
 /** Whether the alert settings' filters let a decode through. Decodes calling you always show. */
 export function passes(d: FtxDecode, cfg: FtxAlertConfig): boolean {
   if (d.to_me) return true;
-  if (cfg.hideWorked && isWorked(d)) return false;
+  // A station worked in an earlier year can still be needed for this year's Marathon.
+  if (cfg.hideWorked && isWorked(d) && !activeAlerts(d, cfg).includes("marathon")) return false;
   if (cfg.minSnr !== null && d.snr < cfg.minSnr) return false;
   if (cfg.continents.length && d.entity && !cfg.continents.includes(d.entity.cont)) return false;
   if (cfg.ignore.trim() && d.call && ignored(d.call.toUpperCase(), cfg.ignore)) return false;

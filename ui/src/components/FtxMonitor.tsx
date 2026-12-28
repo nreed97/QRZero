@@ -5,6 +5,7 @@ import { onLive, useInstances } from "../live";
 import { useListKeys } from "../listKeys";
 import { localGet, localSet } from "../prefs";
 import { ALERTS, activeAlerts, isWorked, passes, useFtxAlerts, type AlertKind, type FtxAlertConfig } from "../ftxAlerts";
+import { needLabels } from "../needed";
 import type { FtxDecode, FtxInstance } from "../types";
 import FtxAlertsDialog from "./FtxAlertsDialog";
 import FtxControls from "./FtxControls";
@@ -101,13 +102,18 @@ function mainAlert(alerts: AlertKind[]): AlertKind | undefined {
   return alerts.find((k) => k !== "cq");
 }
 
+/** An alert's name for this decode: Marathon says whether it is the country, the zone or both. */
+function alertName(d: FtxDecode, k: AlertKind): string {
+  return k === "marathon" ? needLabels({ needed: null, marathon: d.marathon })[0] : ALERT[k].name;
+}
+
 /** The flags column: each switched-on alert in its colour, then "Worked". */
 function Flags({ d, cfg }: { d: FtxDecode; cfg: FtxAlertConfig }) {
   return (
     <span className="flags">
       {activeAlerts(d, cfg)
         .filter((k) => k !== "cq" && k !== "toMe")
-        .map((k) => <span key={k} className="flag" style={{ color: cfg.alerts[k].color }} title={ALERT[k].help}>{ALERT[k].name}</span>)}
+        .map((k) => <span key={k} className="flag" style={{ color: cfg.alerts[k].color }} title={ALERT[k].help}>{alertName(d, k)}</span>)}
       {isWorked(d) && <span className="flag dupe">Worked</span>}
     </span>
   );
@@ -468,7 +474,7 @@ function CallCycle({ cycle, cfg, breaks, selected, onPick, onAnswer }: {
             d.message,
             `${d.snr} dB, ${d.df} Hz, ${d.source || d.instance}`,
             d.entity?.name,
-            [...alerts.filter((k) => k !== "cq").map((k) => ALERT[k].name), isWorked(d) ? "Worked on this band" : ""].filter(Boolean).join(", "),
+            [...alerts.filter((k) => k !== "cq").map((k) => alertName(d, k)), isWorked(d) ? "Worked on this band" : ""].filter(Boolean).join(", "),
             "Click to fill in; double-click to call them",
           ].filter(Boolean).join("\n");
           return (
