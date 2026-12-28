@@ -41,11 +41,12 @@ Search tip: each Rust module starts with a `//!` doc comment saying what it is, 
 - The live station (rig connections, WSJT-X/N1MM/Pst over UDP, event stream): `station.rs`.
 - Cluster connection and spot flagging (and the Spotted me list of the user's own calls): `cluster.rs`. Watch list: `watch.rs`.
 - Online uploads and QSL queues: `qsl.rs`. Confirmation chase list and the LoTW user list download (only on request): `chase.rs`. Label printing: `label.rs`.
-- Push alerts through ntfy (needed spots, watch list, DXpeditions): `notify.rs`.
+- Push alerts through ntfy (needed spots, watch list, DXpeditions, band openings): `notify.rs`.
 - Custom UDP connections and relay: `udp_out.rs`. Programs started with QRZero: `startup.rs`.
 - Backups API: `backups.rs`. Update check: `updates.rs`.
 - POTA activator spots (read when a pane asks, no background polling): `pota.rs`.
 - PSK Reporter feed of chosen calls (off by default, connected only while on): `psk.rs`.
+- Band opening alerts from the same feed, heard around the station's grid (off by default): `openings.rs`.
 - Feeds: `propagation.rs`, `contests.rs`, `dxped.rs`, `mostwanted.rs` (Club Log Most Wanted ranks).
 - Tests: `crates/server/tests` (each file is named for its area; `api.rs` is the general one).
 
@@ -53,7 +54,7 @@ Search tip: each Rust module starts with a `//!` doc comment saying what it is, 
 
 - App shell, docked and pop-out layout: `App.tsx`, `components/Workspace.tsx`, `components/Popout.tsx`, `workspace.ts`.
 - Frameless windows (QRZero's own title bar, and the title commands it sends the desktop shell): `frame.ts`, `components/WindowControls.tsx`.
-- Panes and dialogs: `components/*.tsx`, named for what they show (for example `LogGrid`, `ClusterPane`, `SpottedMePane`, `PskPane`, `BandMapPane`, `AwardsPane`, `QslDialog`, `StatsDialog`, `SettingsDialog`; `FolderBrowser` is the folder chooser of the export dialog and the Backups settings; `ScopePicker` is the shared "which QSOs" chooser of the export and bulk edit dialogs). Header and radio readout: `MainMenu.tsx`, `VfoBar.tsx`.
+- Panes and dialogs: `components/*.tsx`, named for what they show (for example `LogGrid`, `ClusterPane`, `SpottedMePane`, `PskPane`, `BandMapPane`, `AwardsPane`, `QslDialog`, `StatsDialog`, `SettingsDialog`; `FolderBrowser` is the folder chooser of the export dialog and the Backups settings; `BandOpeningSettings` is the band opening part of the Alerts settings; `ScopePicker` is the shared "which QSOs" chooser of the export and bulk edit dialogs). Header and radio readout: `MainMenu.tsx`, `VfoBar.tsx`.
 - Server calls: `api.ts` (everything goes over `/api`). Live events: `live.ts`. Shared types: `types.ts`. The user's mode list (`modes.ts`, ADIF mode table in `adifModes.ts`, edited in `components/ModesSettings.tsx`; its CW/Phone/Digital choices reach the server's `awards::mode_group` through the `modes` preference).
 - Per-feature helpers and saved preferences sit beside the components as `*.ts` and `*.css`. Settings search index: `settingsIndex.ts`. Keyboard shortcuts: `shortcuts.ts`, `shortcutKeys.ts`.
 - End-to-end tests: `ui/e2e/*.spec.ts` (Playwright; `smoke.spec.ts` is the broad one, config in `ui/playwright.config.ts`).

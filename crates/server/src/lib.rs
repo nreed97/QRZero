@@ -30,6 +30,7 @@ mod chase;
 mod label;
 mod cluster;
 mod notify;
+mod openings;
 mod propagation;
 mod qsl;
 mod startup;
@@ -133,6 +134,7 @@ struct AppState {
     hub: Arc<Hub>,
     cluster: Arc<Cluster>,
     psk: Arc<psk::Psk>,
+    openings: Arc<openings::Openings>,
     qsl: Arc<Qsl>,
     propagation: Arc<propagation::Propagation>,
     startup: Arc<startup::Startup>,
@@ -204,6 +206,7 @@ pub async fn start(cfg: Config) -> anyhow::Result<Running> {
     }
     let cluster = Cluster::new(&hub);
     let psk = psk::Psk::new(&hub);
+    let openings = openings::Openings::new(&hub);
     hub.notify.set_token(secrets::get(&store.lock().unwrap_or_else(|p| p.into_inner()), &cfg.secret_service, notify::TOKEN_SECRET).ok().flatten());
     let qsl = Qsl::new(store.clone(), hub.clone(), cfg.secret_service.clone(), cfg.data_dir.clone(), cfg.qsl_endpoints);
     qsl.start();
@@ -220,6 +223,7 @@ pub async fn start(cfg: Config) -> anyhow::Result<Running> {
         startup,
         cluster,
         psk,
+        openings,
         qsl,
         propagation: propagation::Propagation::new(cfg.propagation_url),
         qrz: tokio::sync::Mutex::new(None),
@@ -347,6 +351,7 @@ fn router(state: Shared, loopback_only: bool) -> Router {
         .route("/dxpeditions/refresh", post(dxped_refresh))
         .route("/pota", get(pota_get))
         .route("/psk", get(psk_get).put(psk_put))
+        .route("/openings", get(openings_get).put(openings_put))
         .route("/mostwanted", get(mostwanted_get))
         .route("/mostwanted/refresh", post(mostwanted_refresh))
         .route("/updates", get(updates_get).put(updates_put))
@@ -1978,6 +1983,8 @@ async fn events(State(s): State<Shared>) -> axum::response::Sse<impl futures_uti
 
 async fn set_active(State(s): State<Shared>, Json(b): Json<Active>) -> ApiResult<()> {
     s.hub.set_active(b);
+    // Band openings listens around the active location's grid square.
+    s.openings.refresh();
     Ok(Json(()))
 }
 
@@ -2323,6 +2330,15 @@ async fn watch_hits(State(s): State<Shared>) -> ApiResult<Vec<watch::WatchHit>> 
 
 async fn psk_get(State(s): State<Shared>) -> Json<serde_json::Value> {
     Json(s.psk.view())
+}
+
+async fn openings_get(State(s): State<Shared>) -> Json<serde_json::Value> {
+    Json(s.openings.view())
+}
+
+async fn openings_put(State(s): State<Shared>, Json(cfg): Json<openings::OpeningsConfig>) -> ApiResult<serde_json::Value> {
+    s.openings.save_config(cfg).map_err(|e| ApiError(StatusCode::BAD_REQUEST, e))?;
+    Ok(Json(s.openings.view()))
 }
 
 async fn psk_put(State(s): State<Shared>, Json(cfg): Json<psk::PskConfig>) -> ApiResult<serde_json::Value> {

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import SaveBar from "./SaveBar";
-import type { NtfyConfig, NtfyView } from "../types";
+import BandOpenings from "./BandOpeningSettings";
+import { onLive } from "../live";
+import type { NtfyConfig, NtfyView, OpeningsConfig, OpeningsView } from "../types";
 
 /** A topic nobody will guess: anyone who knows a topic on a public ntfy server can read it. */
 function randomTopic(): string {
@@ -10,23 +12,40 @@ function randomTopic(): string {
   return `qrzero-${Array.from(bytes, (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("")}`;
 }
 
-/** Push alerts to a phone or desktop through ntfy (ntfy.sh is free; a self-hosted server works too). */
+/** Band opening alerts, and push alerts to a phone or desktop through ntfy (ntfy.sh is free; a self-hosted server works too). */
 export default function AlertsTab({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<NtfyView | null>(null);
   const [cfg, setCfg] = useState<NtfyConfig | null>(null);
   const [token, setToken] = useState("");
   const [msg, setMsg] = useState<{ text: string; err: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [openings, setOpenings] = useState<OpeningsView | null>(null);
+  const [openCfg, setOpenCfg] = useState<OpeningsConfig | null>(null);
 
   useEffect(() => {
     api.alerts().then((v) => (setView(v), setCfg(v.config))).catch((e) => setMsg({ text: e.message, err: true }));
   }, []);
-  if (!cfg || !view) return msg ? <p className={msg.err ? "err" : ""}>{msg.text}</p> : null;
+  useEffect(() => {
+    const load = () =>
+      api.openings().then((v) => {
+        setOpenings(v);
+        // Live counts must not undo what is being edited.
+        setOpenCfg((c) => c ?? v.config);
+      }).catch((e) => setMsg({ text: e.message, err: true }));
+    load();
+    return onLive((e) => {
+      if (e.type === "openings_changed") load();
+    });
+  }, []);
+  if (!cfg || !view || !openings || !openCfg) return msg ? <p className={msg.err ? "err" : ""}>{msg.text}</p> : null;
 
   const set = (patch: Partial<NtfyConfig>) => setCfg({ ...cfg, ...patch });
-  const dirty = JSON.stringify(cfg) !== JSON.stringify(view.config) || token !== "";
+  const dirty = JSON.stringify(cfg) !== JSON.stringify(view.config) || token !== "" || JSON.stringify(openCfg) !== JSON.stringify(openings.config);
   const save = async (): Promise<boolean> => {
     try {
+      const o = await api.putOpenings(openCfg);
+      setOpenings(o);
+      setOpenCfg(o.config);
       const v = await api.putAlerts(cfg, token === "" ? undefined : token);
       setView(v);
       setCfg(v.config);
@@ -55,6 +74,7 @@ export default function AlertsTab({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="general-tab">
+      <BandOpenings view={openings} cfg={openCfg} onChange={setOpenCfg} />
       <p className="muted">
         QRZero can send its alerts to your phone or another computer through <b>ntfy</b>. Install the ntfy app, subscribe to the topic below, and alerts arrive there even when you are away from the radio. ntfy.sh is free and needs no account.
       </p>
@@ -111,6 +131,7 @@ export default function AlertsTab({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         <label className="check"><input type="checkbox" checked={cfg.watch} onChange={(e) => set({ watch: e.target.checked })} /> Watch list and DXpedition alerts</label>
+        <label className="check"><input type="checkbox" checked={cfg.openings} onChange={(e) => set({ openings: e.target.checked })} /> Band openings</label>
         <p className="small muted">Which spots are needed follows Settings, Awards, Spot flags (awards, bands, modes, the DX Marathon). Spots the cluster replays when it connects are not sent.</p>
       </fieldset>
       <p className="small muted">
