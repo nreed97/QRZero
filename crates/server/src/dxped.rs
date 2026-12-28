@@ -5,8 +5,11 @@
 //! the list is there offline and after a restart. A failed fetch keeps the old
 //! list and reports the error next to it. Spots of a listed call are matched with
 //! the watch list's call matching, and a needed one raises a normal watch hit.
+//!
+//! Each operation also has a scorecard: the band and mode slots the log has with
+//! that call during its dates, and the slots it is being spotted on now.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -16,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::station::Hub;
-use crate::watch::{Sighting, Watch, WatchEntry, WatchKind};
+use crate::watch::{is_modifier, location_part, Sighting, Watch, WatchEntry, WatchKind};
 
 pub const DEFAULT_URL: &str = "https://www.ng3k.com/Misc/adxoplain.html";
 const MANUAL_KEY: &str = "dxped.manual";
@@ -33,6 +36,8 @@ const LOOKAHEAD_DAYS: i64 = 60;
 /// The bands "new band" is judged on.
 const NEED_BANDS: &[&str] = &["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m"];
 const MODE_GROUPS: &[&str] = &["CW", "PHONE", "DIGITAL"];
+/// A scorecard slot counts as being spotted now for this long after its last spot.
+const SPOTTED_NOW_SECS: i64 = 30 * 60;
 
 /// One planned operation: from the calendar or added by hand.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -66,6 +71,64 @@ pub struct SpotMemo {
     pub grid: Option<String>,
     /// Unix seconds.
     pub time: i64,
+}
+
+/// Band and mode group.
+type Slot = (String, &'static str);
+
+/// One square of an operation's scorecard that has something in it.
+#[derive(Serialize)]
+struct Square {
+    band: String,
+    /// "CW", "PHONE" or "DIGITAL".
+    group: &'static str,
+    worked: bool,
+    /// The latest spot here, while it is recent.
+    spot: Option<SpotMemo>,
+}
+
+/// The calendar sometimes gives only a prefix (TF, 7P8) before the call is known.
+fn is_prefix(call: &str) -> bool {
+    call.len() <= 3
+}
+
+/// Whether a logged call is this operation's, portable forms included.
+fn is_call_of(planned: &str, logged: &str) -> bool {
+    if is_prefix(planned) {
+        return location_part(logged).starts_with(planned);
+    }
+    logged == planned || logged.split('/').any(|p| p == planned && !is_modifier(p))
+}
+
+/// The times whose QSOs count for an operation, with a day's leeway at each end since
+/// calendar dates are approximate. `None` where the calendar gives no date.
+fn qso_window(p: &Planned) -> (Option<i64>, Option<i64>) {
+    let midnight = |d: NaiveDate| d.and_time(chrono::NaiveTime::MIN).and_utc().timestamp();
+    (date(&p.start).map(|d| midnight(d) - 86_400), date(&p.end).map(|d| midnight(d) + 2 * 86_400))
+}
+
+/// The slots the active log has for each operation, in one pass over the log.
+fn worked_slots(hub: &Hub, ops: &[(Planned, bool)]) -> Vec<BTreeMap<Slot, bool>> {
+    let mut out = vec![BTreeMap::new(); ops.len()];
+    let Some(log_id) = hub.active().log_id.filter(|_| !ops.is_empty()) else { return out };
+    let windows: Vec<_> = ops.iter().map(|(p, _)| qso_window(p)).collect();
+    // The span that covers every operation; open-ended if any one of them is.
+    let since = windows.iter().map(|w| w.0).collect::<Option<Vec<_>>>().and_then(|v| v.into_iter().min());
+    let until = windows.iter().map(|w| w.1).collect::<Option<Vec<_>>>().and_then(|v| v.into_iter().max());
+    let read = hub.with_reader(|st| {
+        st.for_each_slot_qso(log_id, since, until, |call, band, mode, time| {
+            let Some(group) = qrzero_core::awards::mode_group(mode) else { return };
+            for (i, ((p, _), (from, to))) in ops.iter().zip(&windows).enumerate() {
+                if from.is_none_or(|t| time >= t) && to.is_none_or(|t| time < t) && is_call_of(&p.call, call) {
+                    out[i].insert((band.to_ascii_lowercase(), group), true);
+                }
+            }
+        })
+    });
+    if let Err(e) = read {
+        tracing::warn!("reading the log for the DXpedition scorecards: {e}");
+    }
+    out
 }
 
 /// What an operation would be new for.
@@ -121,6 +184,8 @@ struct State {
     matched: Vec<Planned>,
     built_on: Option<NaiveDate>,
     spots: HashMap<String, SpotMemo>,
+    /// The latest spot of each call on each band and mode, while recent.
+    slot_spots: HashMap<String, BTreeMap<Slot, SpotMemo>>,
 }
 
 pub struct Dxped {
@@ -253,8 +318,7 @@ impl Dxped {
                 .iter()
                 .enumerate()
                 .map(|(i, p)| {
-                    // The calendar sometimes gives only a prefix (TF, 7P8) before the call is known.
-                    let kind = if p.call.len() <= 3 { WatchKind::Prefix } else { WatchKind::Call };
+                    let kind = if is_prefix(&p.call) { WatchKind::Prefix } else { WatchKind::Call };
                     WatchEntry { id: i as u64 + 1, kind, value: p.call.clone(), ..WatchEntry::default() }
                 })
                 .collect();
@@ -270,18 +334,24 @@ impl Dxped {
     pub fn on_spot(&self, hub: &Hub, s: &Sighting, dxcc: Option<u32>, now: i64) -> Option<(String, String)> {
         let today = chrono::DateTime::from_timestamp(now, 0)?.date_naive();
         let planned = self.matcher(today, |m, list| m.check(s).and_then(|id| list.get(id as usize - 1).cloned()))?;
-        self.lock().spots.insert(
-            planned.call.clone(),
-            SpotMemo {
-                call: norm(s.call),
-                freq_hz: s.freq_hz,
-                band: s.band.map(str::to_string),
-                mode: s.mode.to_string(),
-                comment: s.detail.to_string(),
-                grid: s.grid.map(str::to_string),
-                time: now,
-            },
-        );
+        let memo = SpotMemo {
+            call: norm(s.call),
+            freq_hz: s.freq_hz,
+            band: s.band.map(str::to_string),
+            mode: s.mode.to_string(),
+            comment: s.detail.to_string(),
+            grid: s.grid.map(str::to_string),
+            time: now,
+        };
+        {
+            let mut st = self.lock();
+            if let (Some(band), Some(group)) = (s.band, qrzero_core::awards::mode_group(s.mode)) {
+                let slots = st.slot_spots.entry(planned.call.clone()).or_default();
+                slots.retain(|_, m| now - m.time < SPOTTED_NOW_SECS);
+                slots.insert((band.to_ascii_lowercase(), group), memo.clone());
+            }
+            st.spots.insert(planned.call.clone(), memo);
+        }
         let need = Need::of(dxcc, dxcc.and_then(|d| hub.dxcc_profile(d)));
         let why = need.why(s.band, s.mode)?;
         Some((format!("DXpedition: {why}"), planned.note))
@@ -289,20 +359,33 @@ impl Dxped {
 
     /// The list for the pane.
     pub fn view(&self, hub: &Hub, today: NaiveDate) -> Value {
-        let (mut items, fetched_at, error, spots) = {
+        let (mut items, fetched_at, error, spots, slot_spots) = {
             let st = self.lock();
             let mut items: Vec<(Planned, bool)> = st.feed.iter().map(|p| (p.clone(), false)).collect();
             items.extend(st.manual.iter().map(|p| (p.clone(), true)));
-            (items, st.fetched_at, st.error.clone(), st.spots.clone())
+            (items, st.fetched_at, st.error.clone(), st.spots.clone(), st.slot_spots.clone())
         };
         items.retain(|(p, _)| is_listed(p, today));
         items.sort_by(|(a, _), (b, _)| (date(&a.start), &a.call).cmp(&(date(&b.start), &b.call)));
+        let worked = worked_slots(hub, &items);
+        let now = Utc::now().timestamp();
         let rows: Vec<Value> = items
             .into_iter()
-            .map(|(p, manual)| {
+            .zip(worked)
+            .map(|((p, manual), worked)| {
                 let entity = hub.entity(&p.call);
                 let dxcc = entity.as_ref().and_then(|e| e.dxcc);
                 let need = Need::of(dxcc, dxcc.and_then(|d| hub.dxcc_profile(d)));
+                let mut squares: BTreeMap<Slot, (bool, Option<SpotMemo>)> = worked.into_iter().map(|(k, w)| (k, (w, None))).collect();
+                // A call that is on the calendar twice is only on the air for one of them.
+                if is_active(&p, today - chrono::Duration::days(1)) || is_active(&p, today + chrono::Duration::days(1)) {
+                    for (slot, memo) in slot_spots.get(&p.call).into_iter().flatten() {
+                        if now - memo.time < SPOTTED_NOW_SECS {
+                            squares.entry(slot.clone()).or_default().1 = Some(memo.clone());
+                        }
+                    }
+                }
+                let squares: Vec<Square> = squares.into_iter().map(|((band, group), (worked, spot))| Square { band, group, worked, spot }).collect();
                 json!({
                     "id": p.id,
                     "manual": manual,
@@ -317,6 +400,7 @@ impl Dxped {
                     "need": need,
                     "needed": need.any(),
                     "spot": spots.get(&p.call),
+                    "slots": squares,
                 })
             })
             .collect();
@@ -625,6 +709,21 @@ mod tests {
         assert_eq!(n.why(Some("20m"), "SSB").as_deref(), Some("New mode Phone"));
         assert_eq!(n.why(Some("20m"), ""), None);
         assert!(Need::of(None, None).unknown);
+    }
+
+    #[test]
+    fn scorecard_calls_and_dates() {
+        for c in ["VP8LP", "VP8LP/P", "EA8/VP8LP"] {
+            assert!(is_call_of("VP8LP", c), "{c}");
+        }
+        assert!(!is_call_of("VP8LP", "VP8LPA"));
+        assert!(is_call_of("TF", "TF3ABC") && is_call_of("TF", "TF/DL1ABC") && !is_call_of("TF", "DL1TF"));
+        let p = Planned { start: "2026-10-01".into(), end: "2026-10-11".into(), ..Planned::default() };
+        let at = |day: u32| d(2026, 10, day).and_hms_opt(12, 0, 0).unwrap().and_utc().timestamp();
+        let (from, to) = qso_window(&p);
+        assert!(at(1) >= from.unwrap() && at(11) < to.unwrap());
+        assert!(at(12) < to.unwrap() && at(13) >= to.unwrap(), "one day of leeway");
+        assert_eq!(qso_window(&Planned::default()), (None, None));
     }
 
     #[test]

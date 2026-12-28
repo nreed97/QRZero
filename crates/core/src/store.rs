@@ -820,6 +820,31 @@ impl Store {
         Ok(())
     }
 
+    /// Calls `f` with (call, band, mode, time_on) for the QSOs from `since` to before `until`
+    /// (Unix seconds; `None` is open-ended). For the DXpedition scorecards.
+    pub fn for_each_slot_qso(
+        &self,
+        log_id: i64,
+        since: Option<i64>,
+        until: Option<i64>,
+        mut f: impl FnMut(&str, &str, &str, i64),
+    ) -> Result<()> {
+        // With both ends the time index picks out the few weeks wanted. Open-ended means most
+        // of the log, which the small scan table reads much faster.
+        let sql = if since.is_some() && until.is_some() {
+            format!("SELECT call, band, {SHOWN_MODE}, time_on FROM qsos WHERE log_id = ?1 AND time_on >= ?2 AND time_on < ?3")
+        } else {
+            "SELECT call, band, mode, time_on FROM qso_scan WHERE log_id = ?1 AND time_on >= ?2 AND time_on < ?3".to_string()
+        };
+        let mut stmt = self.conn.prepare(&sql)?;
+        let mut rows = stmt.query(params![log_id, since.unwrap_or(i64::MIN), until.unwrap_or(i64::MAX)])?;
+        while let Some(r) = rows.next()? {
+            let (Some(band), Some(mode)) = (r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?) else { continue };
+            f(&r.get::<_, String>(0)?, &band, &mode, r.get(3)?);
+        }
+        Ok(())
+    }
+
     /// Calls `f` with the statistics facts of every QSO in the log, optionally only for some
     /// station callsigns. `resolve` supplies a DXCC entity for QSOs without one.
     pub fn for_each_stats_qso(

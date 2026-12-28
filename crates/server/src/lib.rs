@@ -2306,8 +2306,13 @@ async fn watch_put(State(s): State<Shared>, Json(entries): Json<Vec<watch::Watch
     Ok(Json(saved))
 }
 
-fn dxped_view(s: &Shared) -> serde_json::Value {
-    s.hub.dxped.view(&s.hub, chrono::Utc::now().date_naive())
+/// Off the async threads: the scorecards read the log.
+async fn dxped_view(s: &Shared) -> ApiResult<serde_json::Value> {
+    let hub = s.hub.clone();
+    tokio::task::spawn_blocking(move || hub.dxped.view(&hub, chrono::Utc::now().date_naive()))
+        .await
+        .map(Json)
+        .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
 }
 
 #[derive(Deserialize)]
@@ -2342,13 +2347,13 @@ async fn contests_refresh(State(s): State<Shared>) -> ApiResult<serde_json::Valu
 }
 
 async fn dxped_get(State(s): State<Shared>) -> ApiResult<serde_json::Value> {
-    Ok(Json(dxped_view(&s)))
+    dxped_view(&s).await
 }
 
 /// Replaces the hand-added list.
 async fn dxped_put(State(s): State<Shared>, Json(list): Json<Vec<dxped::Planned>>) -> ApiResult<serde_json::Value> {
     dxped::save_manual(&s.hub, list).map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e))?;
-    Ok(Json(dxped_view(&s)))
+    dxped_view(&s).await
 }
 
 async fn pota_get(State(s): State<Shared>, Query(q): Query<std::collections::HashMap<String, String>>) -> Json<serde_json::Value> {
@@ -2367,7 +2372,7 @@ async fn mostwanted_refresh(State(s): State<Shared>) -> Json<serde_json::Value> 
 
 async fn dxped_refresh(State(s): State<Shared>) -> ApiResult<serde_json::Value> {
     dxped::refresh(&s.hub, true).await;
-    Ok(Json(dxped_view(&s)))
+    dxped_view(&s).await
 }
 
 async fn watch_hits(State(s): State<Shared>) -> ApiResult<Vec<watch::WatchHit>> {

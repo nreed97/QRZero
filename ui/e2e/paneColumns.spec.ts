@@ -13,7 +13,7 @@ const cluster = {
 const dxped = {
   items: [{
     id: 0, manual: false, call: "3Y0K", start: "2026-10-01", end: "2026-11-01", note: "Bouvet", active: true, entity: "Bouvet", prefix: "3Y", dxcc: 24,
-    need: { new_dxcc: true, bands: [], modes: [], unknown: false }, needed: true, spot: null,
+    need: { new_dxcc: true, bands: [], modes: [], unknown: false }, needed: true, spot: null, slots: [],
   }],
   fetched_at: now, error: null, url: "",
 };

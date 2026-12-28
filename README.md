@@ -227,7 +227,7 @@ Tell QRZero which stations you are chasing (a call, a prefix such as `VP8`, or a
 
 ### DXpeditions
 
-The **DXpeditions** pane reads NG3K's calendar and lists what is on the air now or starting soon, marking what would be new for you (a new DXCC, or the bands and modes you still need for an entity you have worked). A cluster spot of a needed one raises the same alert as the watch list, and double-clicking a row tunes to its last spot. You can add your own entries for ones the calendar lacks.
+The **DXpeditions** pane reads NG3K's calendar and lists what is on the air now or starting soon, marking what would be new for you (a new DXCC, or the bands and modes you still need for an entity you have worked). A cluster spot of a needed one raises the same alert as the watch list, and double-clicking a row tunes to its last spot. Each one opens into a band and mode scorecard showing where you have worked that operation and where it is on the air right now. You can add your own entries for ones the calendar lacks.
 
 ![DXpeditions](docs/screenshots/dxpeditions.png)
 

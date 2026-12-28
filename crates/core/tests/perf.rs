@@ -65,6 +65,16 @@ fn large_log_speed() {
     let calls = vec!["N0CALL".to_string()];
     let pending = timed("QSOs waiting for QRZ", &|| st.count_pending(log, "QRZCOM_QSO_UPLOAD_STATUS", &calls, None, 0).unwrap());
     let batch = timed("next QRZ upload batch", &|| st.pending_uploads(log, "QRZCOM_QSO_UPLOAD_STATUS", &calls, None, 0, 50).unwrap().len() as i64);
+    // A month, as the DXpedition scorecards read it, and the whole log (an entry with no dates).
+    let slot_qsos = |since: Option<i64>, until: Option<i64>| {
+        let mut n = 0;
+        st.for_each_slot_qso(log, since, until, |_, _, _, _| n += 1).unwrap();
+        n
+    };
+    let (first, last) = st.qso_time_range(log, &[]).unwrap().unwrap();
+    let month = timed("scorecard QSOs, one month", &|| slot_qsos(Some(last - 30 * 86_400), Some(last + 1)));
+    let all = timed("scorecard QSOs, whole log", &|| slot_qsos(None, None));
+    assert!(first < last && month.as_millis() < 100 && all.as_millis() < 500, "scorecards too slow: {month:?}, {all:?}");
     let t = Instant::now();
     let mut tally = qrzero_core::awards::Tally::new(qrzero_core::awards::Award::Dxcc, Default::default(), Default::default());
     st.for_each_award_qso(log, &[], |c| qrzero_core::awards::CtyFacts { dxcc: Some(c.len() as u32), ..Default::default() }, |q| tally.add(q)).unwrap();
