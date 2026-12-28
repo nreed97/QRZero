@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 mod backups;
+mod chase;
 mod label;
 mod cluster;
 mod notify;
@@ -296,6 +297,8 @@ fn router(state: Shared, loopback_only: bool) -> Router {
         .route("/logs/{id}/paper-queue", get(paper_queue))
         .route("/logs/{id}/awards/{award}", get(award))
         .route("/logs/{id}/club-awards", get(club_awards))
+        .route("/logs/{id}/chase", get(chase::list))
+        .route("/chase/lotw-users", post(chase::fetch_lotw_users))
         .route("/logs/{id}/marathon", get(marathon))
         .route("/logs/{id}/stats", get(log_stats))
         .route("/logs/{id}/cwt-extra", put(put_cwt_extra))

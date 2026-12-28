@@ -72,6 +72,16 @@ fn large_log_speed() {
     let award = t.elapsed();
     println!("DXCC award table ({rows} rows): {award:?}");
     assert!(award.as_millis() < 1000, "the awards tab should open quickly");
+    // The chase list, with every QSO unconfirmed: the worst case for picking candidates.
+    let t = Instant::now();
+    let mut chase = qrzero_core::chase::ChaseTally::default();
+    st.for_each_award_qso(log, &[], |c| qrzero_core::awards::CtyFacts { dxcc: Some((c.len() + c.as_bytes()[1] as usize * 3) as u32), ..Default::default() }, |q| chase.add(q)).unwrap();
+    let gaps = chase.gaps(&st.asked_qso_ids(log).unwrap());
+    let fields = st.fields_of(&gaps.ids()).unwrap();
+    let list = gaps.finish(&fields, &Default::default(), &Default::default());
+    let took = t.elapsed();
+    println!("chase list ({} entities, {} QSOs read): {took:?}", list.entities.len(), fields.len());
+    assert!(took.as_millis() < 1500, "the chase list should open quickly: {took:?}");
     let t = Instant::now();
     let filter = qrzero_core::stats::StatsFilter::default();
     let mut stats = qrzero_core::stats::StatsTally::new(Default::default(), &filter);
