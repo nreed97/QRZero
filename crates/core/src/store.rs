@@ -903,6 +903,54 @@ impl Store {
         Ok(())
     }
 
+    /// Calls `f` with the "best time to try" facts of every QSO in the log, optionally only for one
+    /// mode group ("CW", "PHONE" or "DIGITAL") or the months (1 to 12) given. `resolve` supplies a
+    /// DXCC entity for QSOs without one.
+    pub fn for_each_best_time_qso(
+        &self,
+        log_id: i64,
+        group: Option<&str>,
+        months: &[u32],
+        resolve: impl Fn(&str) -> Option<u32>,
+        mut f: impl FnMut(&crate::besttime::BestQso),
+    ) -> Result<()> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT call, time_on, dxcc, band, {SHOWN_MODE}, json_extract(fields, '$.GRIDSQUARE'), json_extract(fields, '$.MY_GRIDSQUARE')
+             FROM qsos WHERE log_id = ?"
+        ))?;
+        let mut rows = stmt.query([log_id])?;
+        let mut q = crate::besttime::BestQso::default();
+        // Text borrowed into the one QSO, so a big log doesn't allocate per row.
+        let put = |to: &mut String, r: &rusqlite::Row, i: usize| -> rusqlite::Result<()> {
+            to.clear();
+            if let rusqlite::types::ValueRef::Text(t) = r.get_ref(i)? {
+                to.push_str(&String::from_utf8_lossy(t));
+            }
+            Ok(())
+        };
+        let mut mode = String::new();
+        while let Some(r) = rows.next()? {
+            q.time_on = r.get(1)?;
+            if !months.is_empty() && !chrono::DateTime::from_timestamp(q.time_on, 0).is_some_and(|d| months.contains(&chrono::Datelike::month(&d))) {
+                continue;
+            }
+            if let Some(g) = group {
+                put(&mut mode, r, 4)?;
+                if crate::awards::mode_group(&mode) != Some(g) {
+                    continue;
+                }
+            }
+            put(&mut q.call, r, 0)?;
+            put(&mut q.band, r, 3)?;
+            put(&mut q.grid, r, 5)?;
+            put(&mut q.my_grid, r, 6)?;
+            let dxcc: Option<i64> = r.get(2)?;
+            q.dxcc = dxcc.and_then(|d| u32::try_from(d).ok()).or_else(|| resolve(&q.call));
+            f(&q);
+        }
+        Ok(())
+    }
+
     /// Calls `f` with the CW club facts of every CW QSO in the log (club
     /// numbers, time, band and place; `my_dxcc` gives the entity of a station callsign), optionally only for some station callsigns.
     pub fn for_each_club_qso(&self, log_id: i64, callsigns: &[String], my_dxcc: impl Fn(&str) -> Option<u32>, mut f: impl FnMut(&ClubQso)) -> Result<()> {

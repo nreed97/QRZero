@@ -1,0 +1,15 @@
+/* Best time to try: bands down, UTC hours across. */
+.bt-basis, .bt-bets { margin: 0 0 6px; }
+.bt-bet { display: inline-block; margin-right: 14px; white-space: nowrap; }
+.bt-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 1px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.bt-grid th { color: var(--muted); font-weight: 400; padding: 0; text-align: center; }
+.bt-grid thead tr:first-child th:first-child, .bt-grid th[scope="row"] { width: 62px; text-align: left; white-space: nowrap; }
+.bt-grid th.now { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); }
+.bt-grid td { height: 18px; padding: 0; text-align: center; overflow: hidden; background: var(--panel-2); }
+.bt-grid td.now { outline: 1px solid var(--muted); outline-offset: -1px; }
+.bt-grid .bt-sun td { height: 7px; }
+.bt-grid .bt-sun td.day { background: #b4bdc7; }
+.bt-grid .bt-sun td.night { background: #232a33; }
+.bt-grid .bt-sun td.grey { background: #e8a33d; }
+.bt-grid tfoot td { height: 7px; }
+.bt-grid tfoot th { font-size: 11px; }

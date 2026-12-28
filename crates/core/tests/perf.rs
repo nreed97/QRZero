@@ -91,6 +91,14 @@ fn large_log_speed() {
     println!("statistics over {} QSOs ({} entities): {took:?}", stats.total_qsos, stats.entities_worked);
     assert!(took.as_millis() < 1000, "the statistics window should open quickly");
     let t = Instant::now();
+    let places = [(291, "A", 40.0, -100.0), (6, "B", 36.0, 138.0)].into_iter().map(|(d, n, lat, lon)| (d, qrzero_core::besttime::Place { name: n.into(), lat, lon })).collect();
+    let mut best = qrzero_core::besttime::BestTally::new(6, places, "EN26", None).unwrap();
+    st.for_each_best_time_qso(log, None, &[], |c| Some(c.len() as u32), |q| best.add(q)).unwrap();
+    let best = best.finish();
+    let took = t.elapsed();
+    println!("best time to try ({} QSOs counted): {took:?}", best.qsos);
+    assert!(took.as_millis() < 1000, "the best-time window should open quickly");
+    let t = Instant::now();
     let idx = st.worked_index(log, |c| Some(c.len() as u32)).unwrap();
     println!("worked index of {} calls: {:?}", idx.len(), t.elapsed());
     assert!(t.elapsed().as_millis() < 2000, "worked index is built in the background, but shouldn't take long");

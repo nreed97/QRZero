@@ -301,6 +301,7 @@ fn router(state: Shared, loopback_only: bool) -> Router {
         .route("/chase/lotw-users", post(chase::fetch_lotw_users))
         .route("/logs/{id}/marathon", get(marathon))
         .route("/logs/{id}/stats", get(log_stats))
+        .route("/logs/{id}/best-time", get(best_time))
         .route("/logs/{id}/cwt-extra", put(put_cwt_extra))
         .route("/logs/{id}/lookup/{call}", get(lookup))
         .route("/logs/{id}/award-hints", get(award_hints))
@@ -968,6 +969,52 @@ async fn log_stats(State(s): State<Shared>, Path(id): Path<i64>, Query(q): Query
     let rank = |b: &str| qrzero_core::band::BANDS.iter().position(|x| x.0.eq_ignore_ascii_case(b)).unwrap_or(usize::MAX);
     bands_available.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
     Ok(Json(StatsReply { stats: stats.as_ref().clone(), years_available, bands_available }))
+}
+
+#[derive(Deserialize)]
+struct BestTimeQuery {
+    /// The DXCC entity to reach.
+    dxcc: u32,
+    /// The operator's grid square; empty when the location has none.
+    #[serde(default)]
+    grid: String,
+    /// How far around the country to count, km (0: the country alone); absent for automatic.
+    radius: Option<f64>,
+    /// "cw", "phone" or "digital"; empty or "mixed" counts every mode.
+    #[serde(default)]
+    mode: String,
+    /// Count only this month (1 to 12) and the ones either side, of any year; absent for all.
+    month: Option<u32>,
+}
+
+/// On which bands and hours the log has reached a country or its part of the world.
+async fn best_time(State(s): State<Shared>, Path(id): Path<i64>, Query(q): Query<BestTimeQuery>) -> ApiResult<qrzero_core::besttime::BestTime> {
+    use qrzero_core::besttime::{BestTally, Place};
+    let cty = s.hub.cty();
+    let mut places = std::collections::BTreeMap::new();
+    // The first of each code is the DXCC entity itself; the WAE-only areas share its code.
+    for e in cty.iter().flat_map(|c| c.entities()) {
+        if let Some(d) = e.dxcc {
+            places.entry(d).or_insert_with(|| Place { name: e.name.clone(), lat: e.lat, lon: e.lon });
+        }
+    }
+    let radius = q.radius.filter(|r| r.is_finite() && *r >= 0.0);
+    let Some(mut tally) = BestTally::new(q.dxcc, places, &q.grid, radius) else {
+        return Err(ApiError(StatusCode::BAD_REQUEST, "that country isn't in the country file (is it loaded?)".into()));
+    };
+    let group = match q.mode.to_ascii_lowercase().as_str() {
+        "cw" => Some("CW"),
+        "phone" => Some("PHONE"),
+        "digital" => Some("DIGITAL"),
+        _ => None,
+    };
+    let months: Vec<u32> = q.month.filter(|m| (1..=12).contains(m)).map(|m| vec![(m + 10) % 12 + 1, m, m % 12 + 1]).unwrap_or_default();
+    let out = dbr(&s, move |st| {
+        st.for_each_best_time_qso(id, group, &months, |c| cty_facts(cty.as_deref(), c).dxcc, |qso| tally.add(qso))?;
+        Ok(tally.finish())
+    })
+    .await?;
+    Ok(Json(out))
 }
 
 #[derive(Deserialize)]

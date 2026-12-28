@@ -4,6 +4,7 @@ pub mod adif;
 pub mod awards;
 pub mod backup;
 pub mod band;
+pub mod besttime;
 pub mod chase;
 pub mod confirm;
 pub mod cwclubs;
