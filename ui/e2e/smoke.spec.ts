@@ -1085,6 +1085,25 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.screenshot({ path: "e2e-results/help-search-page.png" });
 });
 
+test("warns when a WSJT-X's decodes show its clock is out", async ({ page }) => {
+  await page.goto("/?token=e2e");
+  await page.getByRole("tab", { name: "FTx monitor" }).click();
+  const now = Date.now() % 86_400_000;
+  const period = now - (now % 15_000);
+  const heard = [["K1ABC", "FN42", 1.3], ["JA1XYZ", "PM95", 1.5], ["DL2ABC", "JO31", 1.4], ["W9XYZ", "EN52", 1.2], ["G4ABC", "IO91", 1.4], ["VK3ABC", "QF22", 1.6]] as const;
+  const periodOf = (t: number) => heard.map(([call, grid, dt], i) => decode(t, -8 - i, `CQ ${call} ${grid}`, dt));
+  await sendWsjtx([status(), ...periodOf(period - 15_000), ...periodOf(period)]);
+  await expect(page.getByTestId("ftx-clock")).toHaveText("DT +1.4 s: check clock");
+  await expect(page.getByText("Check clock: DT +1.4 s")).toBeVisible();
+  await page.screenshot({ path: "e2e-results/clock-warning.png" });
+  await page.getByRole("button", { name: "Hide the clock warning" }).click();
+  await expect(page.getByText("Check clock: DT +1.4 s")).toHaveCount(0);
+  // Closing WSJT-X (type 6) takes the warning with it, for the tests that follow.
+  await sendWsjtx([wsjtx(6, [])]);
+  await expect(page.getByTestId("ftx-clock")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Log", exact: true }).click();
+});
+
 /** A WSJT-X UDP datagram: magic, schema 2, message type and instance id, then the fields. */
 function wsjtx(kind: number, fields: Buffer[]): Buffer {
   const head = Buffer.alloc(12);
@@ -1117,9 +1136,9 @@ function fullStatus(o: { transmitting: boolean; txMessage: string; dx: string; r
     qstr("Default"), qstr(o.txMessage),
   ]);
 }
-function decode(timeMs: number, snr: number, message: string): Buffer {
+function decode(timeMs: number, snr: number, message: string, offset = 0.1): Buffer {
   const dt = Buffer.alloc(8);
-  dt.writeDoubleBE(0.1);
+  dt.writeDoubleBE(offset);
   return wsjtx(2, [bools(true), u32(timeMs), i32(snr), dt, u32(1000 + snr * -10), qstr("~"), qstr(message), bools(false, false)]);
 }
 async function sendWsjtx(packets: Buffer[]) {

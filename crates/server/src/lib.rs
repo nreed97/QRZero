@@ -27,6 +27,7 @@ use serde_json::json;
 
 mod backups;
 mod chase;
+mod clock;
 mod label;
 mod cluster;
 mod notify;

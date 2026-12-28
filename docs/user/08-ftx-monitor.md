@@ -153,6 +153,15 @@ To make this reliable with several copies, name them after the slice:
 
 The DXCC flags need the country file (see below) and compare with QSOs in the open log.
 
+## Clock warning
+
+FT8 and FT4 need the clock of the computer running WSJT-X to be right. QRZero watches the time offset (**DT**) of the decodes, and when the stations heard typically differ from that clock by 1 second or more (FT8), or 0.5 seconds (FT4), it shows **Check clock** with the figure in the top bar and on that program's line in the FTx monitor. Hover over it for which program and which way.
+
+- **DT +** means signals arrive late: the clock may be fast, or the audio from the radio is delayed, as it can be from a networked radio such as a Flex. **DT −** means they arrive early: the clock is probably slow.
+- Each WSJT-X or JTDX is judged on its own, so it is that program's computer to check, which need not be the one QRZero runs on. Set its time from the internet (on Windows, **Settings → Time & language → Date & time → Sync now**; on a Mac, turn on automatic date and time).
+- It takes at least six different stations over two periods, taking the middle value, so a few stations with bad clocks don't set it off. It goes away by itself once the offsets come back.
+- With the clock several seconds out WSJT-X decodes little or nothing, so there is nothing to judge from. If decodes stop on a busy band, check the clock.
+
 ## N1MM Logger+
 
 In N1MM open **Config → Configure Ports, Mode Control, Winkey, etc → Broadcast Data**, tick **Contacts** and **Radio**, and set the address to `127.0.0.1:12060`. QSOs logged in N1MM are copied into the open log; when you edit or delete one in N1MM, QRZero follows.  N1MM's own radio info is ignored; QRZero follows the radio connection itself.

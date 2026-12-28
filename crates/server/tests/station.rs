@@ -181,6 +181,39 @@ fn decode_from(id: &str, time_ms: u32, snr: i32, df: u32, message: &str) -> Vec<
     p.0
 }
 
+#[tokio::test]
+async fn a_wsjtx_whose_decodes_all_arrive_late_is_warned_about_alone() {
+    let api = Api::new().await;
+    setup(&api).await;
+    let port = free_udp_port();
+    let mut cfg = api.get("/integrations").await["config"].clone();
+    cfg["wsjtx_listen"] = json!(format!("127.0.0.1:{port}"));
+    api.send(reqwest::Method::PUT, "/integrations", Some(cfg), None).await;
+    let server = format!("127.0.0.1:{port}");
+    let wsjtx = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    for id in ["PC", "Mac"] {
+        wsjtx.send_to(&status_from(id, 14_074_000, "FT8"), &server).await.unwrap();
+    }
+    let calls = ["K1ABC", "K2ABC", "K3ABC", "K4ABC", "K5ABC", "K6ABC"];
+    for (id, dt) in [("PC", 0.2), ("Mac", 1.6)] {
+        for period in [45_015_000, 45_030_000] {
+            for call in calls {
+                let mut p = Packet::new(2, id);
+                p.bool(true).u32(period).i32(-10).f64(dt).u32(1000).str("~").str(&format!("CQ {call} FN42")).bool(false).bool(false);
+                wsjtx.send_to(&p.0, &server).await.unwrap();
+            }
+        }
+    }
+    let ftx = api.wait_for("/ftx", None, |v| v["decodes"].as_array().is_some_and(|d| d.len() == 24)).await;
+    let off = |id: &str| ftx["instances"].as_array().unwrap().iter().find(|i| i["id"] == id).unwrap()["clock_off"].clone();
+    assert_eq!(off("Mac"), json!(1.6));
+    assert_eq!(off("PC"), Value::Null);
+    // A later status from the same program keeps the warning.
+    wsjtx.send_to(&status_from("Mac", 14_075_000, "FT8"), &server).await.unwrap();
+    let ftx = api.wait_for("/ftx", None, |v| v["instances"].as_array().is_some_and(|i| i.iter().any(|i| i["dial_freq"] == 14_075_000))).await;
+    assert!(ftx["instances"].as_array().unwrap().iter().any(|i| i["clock_off"] == json!(1.6)), "{ftx}");
+}
+
 fn logged_adif(adif: &str) -> Vec<u8> {
     let mut p = Packet::new(12, "WSJT-X");
     p.str(adif);

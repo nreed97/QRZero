@@ -39,6 +39,7 @@ Search tip: each Rust module starts with a `//!` doc comment saying what it is, 
 
 - API routes, app state and settings: `lib.rs`. Binary entry point: `main.rs`.
 - The live station (rig connections, WSJT-X/N1MM/Pst over UDP, event stream): `station.rs`.
+- Judging from decode time offsets that a WSJT-X computer's clock is out: `clock.rs`.
 - Cluster connection and spot flagging (and the Spotted me list of the user's own calls): `cluster.rs`. Watch list: `watch.rs`.
 - Online uploads and QSL queues: `qsl.rs`. Confirmation chase list and the LoTW user list download (only on request): `chase.rs`. Label printing: `label.rs`.
 - Push alerts through ntfy (needed spots, watch list, DXpeditions, band openings): `notify.rs`.
