@@ -5,6 +5,7 @@ import WindowControls from "./components/WindowControls";
 import { barMouseDown } from "./frame";
 import VfoBar from "./components/VfoBar";
 import UpdateNotice from "./components/UpdateNotice";
+import ClockNotice from "./components/ClockNotice";
 import type { Equipment, Fields, Location, Log, LookupResult, Qso, QsoFilter, SlotPick, StationCallsign } from "./types";
 import { localClock, utcClock } from "./util";
 import { useDisplay } from "./display";
@@ -581,6 +582,7 @@ export default function App() {
         </label>
         <VfoBar radios={radios} radioKey={radioKey} onRadio={chooseRadio} />
         <span className="spacer" />
+        <ClockNotice />
         <UpdateNotice />
         {notice && <span className="notice" role="status">{notice}</span>}
         <span className="muted tb-count" title="QSOs in this log">{currentLog?.qso_count.toLocaleString() ?? 0} QSOs</span>

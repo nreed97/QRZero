@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 mod backups;
+mod clock;
 mod label;
 mod cluster;
 mod notify;

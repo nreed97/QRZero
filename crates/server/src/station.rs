@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use qrzero_core::adif::{self, Fields};
 use qrzero_core::band::band_for_freq;
@@ -22,6 +22,7 @@ use tokio::net::UdpSocket;
 use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 
+use crate::clock::ClockWatch;
 use crate::udp_out::{Ctx as UdpCtx, Event as UdpEvent};
 
 const MAX_DECODES: usize = 1000;
@@ -178,6 +179,9 @@ pub struct FtxInstance {
     pub tx_df: u32,
     /// The Tx watchdog has stopped transmitting.
     pub tx_watchdog: bool,
+    /// How far out this program's decodes say its computer's clock is, in seconds (positive:
+    /// signals arrive late). Only set when it is far enough to hurt; see [`ClockWatch`].
+    pub clock_off: Option<f64>,
     /// Seconds; 0 when the program doesn't say.
     pub tr_period: u32,
     pub sub_mode: String,
@@ -383,6 +387,8 @@ struct Inner {
     /// Countries and zones worked this year in one log, while Marathon spot alerts are on.
     marathon: Option<(i64, MarathonIndex)>,
     instances: BTreeMap<String, FtxInstance>,
+    /// Recent decode time offsets per instance id.
+    clocks: HashMap<String, ClockWatch>,
     /// Colour slot per instance id, in order of first appearance.
     ftx_colors: HashMap<String, u8>,
     decodes: VecDeque<FtxDecode>,
@@ -1030,6 +1036,7 @@ impl Hub {
         self.remove_radios("n1mm:");
         let mut inner = self.lock();
         inner.instances.clear();
+        inner.clocks.clear();
         drop(inner);
         self.emit(json!({"type": "ftx_instances", "instances": []}));
         self.emit(json!({"type": "integrations", "config": cfg}));
@@ -1205,7 +1212,9 @@ impl Hub {
                     let src = ftx_source(&id, &configuration_name, dial_freq, inner.radios.values());
                     let color_index = inner.ftx_color(&id);
                     let tx_listed = inner.instances.get(&id).and_then(|i| i.tx_listed);
+                    let clock_off = inner.instances.get(&id).filter(|i| i.mode == mode).and_then(|i| i.clock_off);
                     let inst = FtxInstance {
+                        clock_off,
                         id: id.clone(),
                         dial_freq,
                         band: band_for_freq(dial_freq as f64 / 1e6).map(str::to_string),
@@ -1274,6 +1283,7 @@ impl Hub {
                     }
                 }
                 if let Some(decode) = self.make_decode(d) {
+                    self.judge_clock(&decode);
                     self.emit(json!({"type": "decode", "decode": &decode}));
                     if decode.raw.new {
                         self.highlight_in_wsjtx(&decode);
@@ -1304,6 +1314,7 @@ impl Hub {
                 let instances = {
                     let mut inner = self.lock();
                     inner.instances.remove(&id);
+                    inner.clocks.remove(&id);
                     inner.instances.values().cloned().collect::<Vec<_>>()
                 };
                 self.remove_radios(&format!("wsjtx:{id}"));
@@ -1316,6 +1327,26 @@ impl Hub {
             }
             _ => {}
         }
+    }
+
+    /// Updates an instance's clock warning from a decode, telling the UI when it changes.
+    fn judge_clock(&self, d: &FtxDecode) {
+        // Replays, recordings played back and doubtful decodes say nothing about the clock now.
+        if !d.raw.new || d.raw.off_air || d.low_confidence {
+            return;
+        }
+        let Some(call) = &d.call else { return };
+        let instances = {
+            let mut inner = self.lock();
+            let watch = inner.clocks.entry(d.instance.clone()).or_default();
+            let off = watch.add(&d.mode, call, d.raw.time_ms, d.dt, Instant::now());
+            match inner.instances.get_mut(&d.instance) {
+                Some(i) if i.clock_off != off => i.clock_off = off,
+                _ => return,
+            }
+            inner.instances.values().cloned().collect::<Vec<_>>()
+        };
+        self.emit(json!({"type": "ftx_instances", "instances": instances}));
     }
 
     /// Colours the sender of a decode in WSJT-X's Band Activity window when it is needed (new

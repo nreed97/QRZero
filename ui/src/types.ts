@@ -156,6 +156,8 @@ export interface FtxInstance {
   tx_df: number;
   /** The Tx watchdog has stopped transmitting. */
   tx_watchdog: boolean;
+  /** Seconds this program's decodes are off by, when that is enough to hurt (positive: late). */
+  clock_off: number | null;
   /** Seconds, 0 when not sent. */
   tr_period: number;
   sub_mode: string;
