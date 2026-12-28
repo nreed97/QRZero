@@ -1,5 +1,5 @@
-import type { Spot, LogStats, StatsFilter, UpdateInfo, ContestList, DxpedList, MostWanted, DxpedPlanned, PropagationReport, PotaList, PskConfig, PskView, DirListing } from "./types";
-import type { ClubAwards, Goals, Marathon, NtfyConfig, NtfyView, QslQueue, QslService, QslDownload, AwardHint, SlotGrid, AwardKind, AwardTable, ClusterConfig, ClusterSnapshot, QslConfig, QslOverview, QslRun, QslSecrets, CtyStatus, Equipment, Fields, FtxConfigure, FtxDecode, FtxInstance, IntegrationStatus, Integrations, ImportReport, Location, Log, LookupResult, Note, Qso, QsoFilter, RunStatus, Settings, StartupApp, StationCallsign, UdpConnection, WatchEntry, WatchHit, CtyEntityInfo } from "./types";
+import type { ChaseList, Spot, LogStats, StatsFilter, UpdateInfo, ContestList, DxpedList, MostWanted, DxpedPlanned, PropagationReport, PotaList, PskConfig, PskView, DirListing, OpeningsConfig, OpeningsView } from "./types";
+import type { ClubAwards, Goals, BestTime, Marathon, NtfyConfig, NtfyView, QslQueue, QslService, QslDownload, AwardHint, SlotGrid, AwardKind, AwardTable, ClusterConfig, ClusterSnapshot, QslConfig, QslOverview, QslRun, QslSecrets, CtyStatus, Equipment, Fields, FtxConfigure, FtxDecode, FtxInstance, IntegrationStatus, Integrations, ImportReport, Location, Log, LookupResult, Note, Qso, QsoFilter, RunStatus, Settings, StartupApp, StationCallsign, UdpConnection, WatchEntry, WatchHit, CtyEntityInfo } from "./types";
 
 // The session token arrives once in the URL (?token=...) and is kept for this tab.
 function sessionToken(): string {
@@ -91,12 +91,22 @@ export const api = {
   /** What cluster spots are flagged for. */
   goals: () => json<Goals>("GET", "/award-goals"),
   putGoals: (g: Goals) => json<Goals>("PUT", "/award-goals", g),
+  /** DXCC entities, modes and bands worked but not confirmed, and how to ask. */
+  chase: (logId: number, calls: string[]) => json<ChaseList>("GET", `/logs/${logId}/chase?${new URLSearchParams({ calls: calls.join(",") })}`),
+  chaseLotwUsers: () => json<void>("POST", "/chase/lotw-users"),
   /** CQ DX Marathon countries and zones worked in one year (the current one when `year` is absent). */
   marathon: (logId: number, o: { calls: string[]; year?: number; mode?: string }) => {
     const q = new URLSearchParams({ calls: o.calls.join(",") });
     if (o.mode) q.set("mode", o.mode);
     if (o.year) q.set("year", String(o.year));
     return json<Marathon>("GET", `/logs/${logId}/marathon?${q}`);
+  },
+  /** The bands and hours at which the log has reached a country or its part of the world. */
+  bestTime: (logId: number, o: { dxcc: number; grid: string; radius: string; mode: string; month: string }) => {
+    const q = new URLSearchParams({ dxcc: String(o.dxcc), grid: o.grid, mode: o.mode });
+    if (o.radius) q.set("radius", o.radius);
+    if (o.month) q.set("month", o.month);
+    return json<BestTime>("GET", `/logs/${logId}/best-time?${q}`);
   },
   /** Sets the CWT points added by hand for a year (0 removes them). */
   putCwtExtra: (logId: number, year: number, points: number) => json<Record<string, number>>("PUT", `/logs/${logId}/cwt-extra`, { year, points }),
@@ -209,6 +219,9 @@ export const api = {
   pota: (force = false) => json<PotaList>("GET", force ? "/pota?force=1" : "/pota"),
   psk: () => json<PskView>("GET", "/psk"),
   savePsk: (c: PskConfig) => json<PskView>("PUT", "/psk", c),
+  /** Band opening alerts: settings, connection state and what is heard now. */
+  openings: () => json<OpeningsView>("GET", "/openings"),
+  putOpenings: (c: OpeningsConfig) => json<OpeningsView>("PUT", "/openings", c),
   watchHits: () => json<WatchHit[]>("GET", "/watch/hits"),
   installCty: async (file: Blob) => (await request("POST", "/cty", undefined, file)).json() as Promise<CtyStatus>,
 

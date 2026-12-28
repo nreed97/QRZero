@@ -9,10 +9,15 @@ use chrono::{DateTime, Datelike};
 /// How many rows the most-worked lists hold.
 pub const TOP: usize = 10;
 
+/// How many farthest contacts the year picture lists.
+pub const BEST_DX: usize = 5;
+
 /// One QSO's facts for the statistics.
 #[derive(Clone, Debug, Default)]
 pub struct StatsQso {
     pub call: String,
+    /// STATION_CALLSIGN, the user's own call for this QSO.
+    pub station_call: String,
     /// Unix seconds, UTC.
     pub time_on: i64,
     pub dxcc: Option<u32>,
@@ -125,6 +130,36 @@ pub struct Farthest {
     pub time_on: i64,
 }
 
+/// An entity first worked inside the period.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct NewEntity {
+    pub name: String,
+    /// The first QSO with it.
+    pub call: String,
+    pub time_on: i64,
+    /// Confirmed by LoTW or paper on a QSO in the period.
+    pub confirmed: bool,
+    pub lat: f64,
+    pub lon: f64,
+}
+
+/// One of the farthest contacts: each callsign once, at its greatest distance.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct DxContact {
+    pub call: String,
+    /// The entity's name, empty when unknown.
+    pub name: String,
+    pub km: f64,
+    pub time_on: i64,
+    pub band: String,
+    pub mode: String,
+    /// Where the other station and the user were, degrees north and east.
+    pub lat: f64,
+    pub lon: f64,
+    pub my_lat: f64,
+    pub my_lon: f64,
+}
+
 /// A place worked, for the map: a 4-character grid square, or the middle of the entity when the
 /// QSO has no grid.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
@@ -152,6 +187,12 @@ pub struct Stats {
     pub streak_days: usize,
     pub streak_from: Option<String>,
     pub farthest: Option<Farthest>,
+    /// Up to [`BEST_DX`] contacts, farthest first.
+    pub best_dx: Vec<DxContact>,
+    /// Entities first worked in the period (by band and mode when filtered), oldest first.
+    pub new_entities: Vec<NewEntity>,
+    /// The user's own callsigns in the period, most used first.
+    pub station_calls: Vec<Ranked>,
     pub years: Vec<YearRow>,
     pub bands: Vec<BandRow>,
     pub modes: Vec<ModeRow>,
@@ -218,15 +259,49 @@ fn group_name(mode: &str) -> &'static str {
     }
 }
 
+/// Keeps the list of farthest contacts.
+fn add_dx(best: &mut Vec<DxContact>, q: &StatsQso, info: Option<&EntityInfo>, from: (f64, f64), to: (f64, f64), km: f64) {
+    if best.len() >= BEST_DX && best.last().is_some_and(|d| km <= d.km) {
+        return;
+    }
+    if let Some(i) = best.iter().position(|d| d.call == q.call) {
+        if km <= best[i].km {
+            return;
+        }
+        best.remove(i);
+    }
+    let at = best.partition_point(|d| d.km >= km);
+    best.insert(
+        at,
+        DxContact {
+            call: q.call.clone(),
+            name: info.map(|i| i.name.clone()).unwrap_or_default(),
+            km,
+            time_on: q.time_on,
+            band: q.band.clone(),
+            mode: q.mode.to_ascii_uppercase(),
+            lat: to.0,
+            lon: to.1,
+            my_lat: from.0,
+            my_lon: from.1,
+        },
+    );
+    best.truncate(BEST_DX);
+}
+
 /// Counts QSOs as they stream by.
 pub struct StatsTally {
     entities_info: BTreeMap<u32, EntityInfo>,
     /// The years the chosen period touches; the by-year table shows only these.
     year_span: (i32, i32),
+    /// The chosen period: first second counted and first second not counted.
+    span: (i64, i64),
     total: usize,
     calls: HashMap<String, usize>,
-    /// Year each entity was first worked, over the whole (band and mode filtered) history.
-    first_year: HashMap<u32, i32>,
+    /// Time and callsign of each entity's first QSO, over the whole (band and mode filtered) history.
+    first_worked: HashMap<u32, (i64, String)>,
+    station_calls: HashMap<String, usize>,
+    best_dx: Vec<DxContact>,
     /// QSOs per year over the same history.
     all_years: BTreeMap<i32, usize>,
     /// In the period, per entity: QSO count and whether confirmed.
@@ -252,9 +327,12 @@ impl StatsTally {
         Self {
             entities_info: entities,
             year_span,
+            span: (filter.from, filter.to),
             total: 0,
             calls: HashMap::new(),
-            first_year: HashMap::new(),
+            first_worked: HashMap::new(),
+            station_calls: HashMap::new(),
+            best_dx: Vec::new(),
             all_years: BTreeMap::new(),
             entities: HashMap::new(),
             services: [(0, 0); 5],
@@ -275,8 +353,16 @@ impl StatsTally {
         let year = when.map_or(1970, |d| d.year());
         *self.all_years.entry(year).or_default() += 1;
         if let Some(d) = q.dxcc {
-            let y = self.first_year.entry(d).or_insert(year);
-            *y = (*y).min(year);
+            match self.first_worked.get_mut(&d) {
+                Some(first) => {
+                    if q.time_on < first.0 {
+                        *first = (q.time_on, q.call.clone());
+                    }
+                }
+                None => {
+                    self.first_worked.insert(d, (q.time_on, q.call.clone()));
+                }
+            }
         }
         if !q.in_range {
             return;
@@ -294,6 +380,14 @@ impl StatsTally {
                 Some(n) => *n += 1,
                 None => {
                     self.calls.insert(q.call.clone(), 1);
+                }
+            }
+        }
+        if !q.station_call.is_empty() {
+            match self.station_calls.get_mut(&q.station_call) {
+                Some(n) => *n += 1,
+                None => {
+                    self.station_calls.insert(q.station_call.clone(), 1);
                 }
             }
         }
@@ -329,6 +423,7 @@ impl StatsTally {
             if self.farthest.as_ref().is_none_or(|f| km > f.km) {
                 self.farthest = Some(Farthest { call: q.call.clone(), km, time_on: q.time_on });
             }
+            add_dx(&mut self.best_dx, q, info, a, b, km);
         }
         let flags = [(q.lotw_sent, q.lotw), (q.paper_sent, q.paper), (q.qrz_sent, q.qrz), (q.clublog_sent, q.clublog), (q.eqsl_sent, q.eqsl)];
         for (s, (sent, got)) in self.services.iter_mut().zip(flags) {
@@ -340,8 +435,8 @@ impl StatsTally {
     /// The finished statistics. `label` describes the filters, for the head of the text.
     pub fn finish(self, label: &str) -> Stats {
         let mut new_by_year: BTreeMap<i32, usize> = BTreeMap::new();
-        for year in self.first_year.values() {
-            *new_by_year.entry(*year).or_default() += 1;
+        for (time, _) in self.first_worked.values() {
+            *new_by_year.entry(DateTime::from_timestamp(*time, 0).map_or(1970, |d| d.year())).or_default() += 1;
         }
         let mut total_entities = 0;
         let years: Vec<YearRow> = self
@@ -368,6 +463,26 @@ impl StatsTally {
         };
         let top_entities = top(self.entities.iter().map(|(d, (n, _))| Ranked { name: name_of(d), qsos: *n }).collect());
         let top_calls = top(self.calls.iter().map(|(c, n)| Ranked { name: c.clone(), qsos: *n }).collect());
+
+        let mut new_entities: Vec<NewEntity> = self
+            .first_worked
+            .iter()
+            .filter(|(_, (time, _))| *time >= self.span.0 && *time < self.span.1)
+            .map(|(d, (time, call))| {
+                let info = self.entities_info.get(d);
+                NewEntity {
+                    name: name_of(d),
+                    call: call.clone(),
+                    time_on: *time,
+                    confirmed: self.entities.get(d).is_some_and(|e| e.1),
+                    lat: info.map_or(0.0, |i| i.lat),
+                    lon: info.map_or(0.0, |i| i.lon),
+                }
+            })
+            .collect();
+        new_entities.sort_by(|a, b| a.time_on.cmp(&b.time_on).then_with(|| a.name.cmp(&b.name)));
+        let mut station_calls: Vec<Ranked> = self.station_calls.iter().map(|(c, n)| Ranked { name: c.clone(), qsos: *n }).collect();
+        station_calls.sort_by(|a, b| b.qsos.cmp(&a.qsos).then_with(|| a.name.cmp(&b.name)));
 
         let mut bands: Vec<BandRow> = self.bands.iter().map(|(b, (n, e))| BandRow { band: b.clone(), qsos: *n, entities: e.len() }).collect();
         let rank = |b: &str| crate::band::BANDS.iter().position(|x| x.0.eq_ignore_ascii_case(b)).unwrap_or(usize::MAX);
@@ -418,6 +533,9 @@ impl StatsTally {
             streak_days: best,
             streak_from: (best > 0).then(|| day_text(best_from)),
             farthest: self.farthest,
+            best_dx: self.best_dx,
+            new_entities,
+            station_calls,
             years,
             bands,
             modes,
@@ -582,6 +700,27 @@ mod tests {
         let f = s.farthest.unwrap();
         assert_eq!(f.call, "DL1X");
         assert!((7_000.0..8_500.0).contains(&f.km), "{}", f.km);
+    }
+
+    #[test]
+    fn year_picture_facts() {
+        let filter = StatsFilter { from: at((2024, 1, 1), 0), to: at((2025, 1, 1), 0), ..Default::default() };
+        let mut t = StatsTally::new(geo(), &filter);
+        let mut old = q("K1ABC", (2023, 5, 1), 291);
+        old.in_range = false;
+        t.add(&old);
+        // Out of time order: the earlier German QSO is the first one.
+        for (call, day, grid, station) in [("DL2Y", 9, "JO62", "W0NY"), ("DL1X", 2, "JO31", "W0NY"), ("DL1X", 3, "PM95", "K0NJR"), ("K1ABC", 4, "FN31", "W0NY")] {
+            let mut x = q(call, (2024, 6, day), if call.starts_with('D') { 230 } else { 291 });
+            x.grid = grid.into();
+            x.my_grid = "EM38".into();
+            x.station_call = station.into();
+            t.add(&x);
+        }
+        let s = t.finish("2024");
+        assert_eq!(s.new_entities.iter().map(|e| (e.name.as_str(), e.call.as_str())).collect::<Vec<_>>(), [("Germany", "DL1X")]);
+        assert_eq!(s.best_dx.iter().map(|d| d.call.as_str()).collect::<Vec<_>>(), ["DL1X", "DL2Y", "K1ABC"]);
+        assert_eq!(s.station_calls[0], Ranked { name: "W0NY".into(), qsos: 3 });
     }
 
     #[test]

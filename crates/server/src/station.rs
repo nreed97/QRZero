@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use qrzero_core::adif::{self, Fields};
 use qrzero_core::band::band_for_freq;
@@ -22,6 +22,7 @@ use tokio::net::UdpSocket;
 use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 
+use crate::clock::ClockWatch;
 use crate::udp_out::{Ctx as UdpCtx, Event as UdpEvent};
 
 const MAX_DECODES: usize = 1000;
@@ -143,6 +144,8 @@ pub struct FtxDecode {
     pub freq_hz: u64,
     pub entity: Option<Entity>,
     pub needed: Option<Needed>,
+    /// A country or zone not yet worked this year, while Marathon alerts are on.
+    pub marathon: Option<MarathonNeed>,
     pub low_confidence: bool,
     /// The instance's short source label (see [`FtxInstance::source`]), copied so the UI needn't join.
     pub source: String,
@@ -178,6 +181,9 @@ pub struct FtxInstance {
     pub tx_df: u32,
     /// The Tx watchdog has stopped transmitting.
     pub tx_watchdog: bool,
+    /// How far out this program's decodes say its computer's clock is, in seconds (positive:
+    /// signals arrive late). Only set when it is far enough to hurt; see [`ClockWatch`].
+    pub clock_off: Option<f64>,
     /// Seconds; 0 when the program doesn't say.
     pub tr_period: u32,
     pub sub_mode: String,
@@ -376,6 +382,8 @@ struct Inner {
     rigs: Vec<RigConn>,
     radios: BTreeMap<String, Radio>,
     worked: Option<(i64, WorkedIndex)>,
+    /// QSOs noted since start, so a count of the log that one arrived during is done again.
+    noted: u64,
     /// Award cells of one log, with the QSO version they reflect.
     awards: Option<AwardCells>,
     /// What cluster spots are flagged for.
@@ -383,6 +391,8 @@ struct Inner {
     /// Countries and zones worked this year in one log, while Marathon spot alerts are on.
     marathon: Option<(i64, MarathonIndex)>,
     instances: BTreeMap<String, FtxInstance>,
+    /// Recent decode time offsets per instance id.
+    clocks: HashMap<String, ClockWatch>,
     /// Colour slot per instance id, in order of first appearance.
     ftx_colors: HashMap<String, u8>,
     decodes: VecDeque<FtxDecode>,
@@ -400,6 +410,27 @@ struct Inner {
 }
 
 impl Inner {
+    /// What a station would add to this year's Marathon, within the bands and modes chosen for
+    /// spot flags and the Marathon's rules. The flag is true when the kept count is for an earlier year.
+    fn marathon_need(&self, year: i32, call: &str, country: Option<&str>, zone: Option<u32>, band: Option<&str>, mode: Option<&str>) -> (Option<MarathonNeed>, bool) {
+        match &self.marathon {
+            Some((id, idx)) if self.goals.marathon && Some(*id) == self.active.log_id && qrzero_core::awards::goal_allows(&self.goals, band, mode) && qrzero_core::marathon::eligible(call, band, None) => {
+                let stale = idx.year != year;
+                (idx.need(country, zone).filter(|_| !stale), stale)
+            }
+            _ => (None, false),
+        }
+    }
+
+    fn decode_marathon(&self, cty: Option<&CtyDb>, year: i32, call: &str, entity: Option<&Entity>, band: Option<&str>, mode: &str) -> (Option<MarathonNeed>, bool) {
+        if self.marathon.is_none() {
+            return (None, false);
+        }
+        let country = qrzero_core::marathon::country(cty, call, None);
+        let zone = entity.map(|e| u32::from(e.cq)).filter(|&z| z > 0);
+        self.marathon_need(year, call, country.as_ref().map(|(k, _)| k.as_str()), zone, band, Some(mode))
+    }
+
     fn ftx_color(&mut self, id: &str) -> u8 {
         if let Some(c) = self.ftx_colors.get(id) {
             return *c;
@@ -501,6 +532,8 @@ impl Hub {
         } else {
             self.lock().marathon = None;
         }
+        // Listed decodes follow the new setting; spots are flagged again when asked for.
+        self.reflag_decodes();
         Ok(())
     }
 
@@ -513,18 +546,29 @@ impl Hub {
         let Some(log_id) = log_id.filter(|_| on) else { return };
         let year = chrono::Datelike::year(&chrono::Utc::now());
         let cty = self.cty();
-        let mut idx = MarathonIndex::new(year);
         let (from, to) = (qrzero_core::marathon::year_start(year), qrzero_core::marathon::year_start(year + 1));
-        let res = self.with_reader(|st| {
-            st.for_each_qso_between(log_id, &[], from, to, |q| {
-                if qrzero_core::marathon::eligible(q.call, q.band, q.prop_mode) {
-                    idx.add(qrzero_core::marathon::country(cty.as_deref(), q.call, q.dxcc), qrzero_core::marathon::zone(cty.as_deref(), q.call, q.cqz));
+        loop {
+            let before = self.lock().noted;
+            let mut idx = MarathonIndex::new(year);
+            let res = self.with_reader(|st| {
+                st.for_each_qso_between(log_id, &[], from, to, |q| {
+                    if qrzero_core::marathon::eligible(q.call, q.band, q.prop_mode) {
+                        idx.add(qrzero_core::marathon::country(cty.as_deref(), q.call, q.dxcc), qrzero_core::marathon::zone(cty.as_deref(), q.call, q.cqz));
+                    }
+                })
+            });
+            match res {
+                Ok(()) => {
+                    let mut inner = self.lock();
+                    // A QSO logged while counting may be missing from this count.
+                    if inner.noted != before {
+                        continue;
+                    }
+                    inner.marathon = Some((log_id, idx));
                 }
-            })
-        });
-        match res {
-            Ok(()) => self.lock().marathon = Some((log_id, idx)),
-            Err(e) => tracing::warn!("marathon index: {e}"),
+                Err(e) => tracing::warn!("marathon index: {e}"),
+            }
+            return;
         }
     }
 
@@ -546,7 +590,7 @@ impl Hub {
         let cty = self.cty();
         let country = qrzero_core::marathon::country(cty.as_deref(), call, None);
         let year = chrono::Datelike::year(&chrono::Utc::now());
-        let mut inner = self.lock();
+        let inner = self.lock();
         let log_id = inner.active.log_id;
         let goals = &inner.goals;
         let hits = inner
@@ -554,22 +598,24 @@ impl Hub {
             .as_ref()
             .filter(|a| Some(a.log_id) == log_id)
             .map(|a| qrzero_core::awards::goal_hits(&a.index.hints(&q, goals.counts), goals, band, mode));
-        let mut stale = false;
-        let marathon = match &inner.marathon {
-            Some((id, idx)) if goals.marathon && Some(*id) == log_id && qrzero_core::awards::goal_allows(goals, band, mode) && qrzero_core::marathon::eligible(call, band, None) => {
-                stale = idx.year != year;
-                idx.need(country.as_ref().map(|(k, _)| k.as_str()), q.cq_zone).filter(|_| !stale)
-            }
-            _ => None,
-        };
+        let (marathon, stale) = inner.marathon_need(year, call, country.as_ref().map(|(k, _)| k.as_str()), q.cq_zone, band, mode);
+        drop(inner);
         if stale {
-            // A new year: count again in the background, and say nothing until then.
-            inner.marathon = None;
-            drop(inner);
-            let hub = self.clone();
-            tokio::task::spawn_blocking(move || hub.build_marathon());
+            self.recount_marathon();
         }
         (hits, marathon)
+    }
+
+    /// A new year: counts it in the background, and says nothing until then.
+    fn recount_marathon(self: &Arc<Self>) {
+        self.lock().marathon = None;
+        let hub = self.clone();
+        tokio::task::spawn_blocking(move || {
+            hub.build_marathon();
+            // Spots and decodes kept from before the count are flagged now.
+            hub.reflag_decodes();
+            hub.emit(json!({"type": "qso_noted"}));
+        });
     }
 
     /// Loads saved settings and starts the listeners. Call once from inside the runtime.
@@ -695,14 +741,22 @@ impl Hub {
         let hub = self.clone();
         let cty = hub.cty.read().unwrap_or_else(|p| p.into_inner()).clone();
         tokio::task::spawn_blocking(move || {
-            match hub.with_reader(|st| st.worked_index(log_id, |call| cty.as_ref()?.lookup(call)?.dxcc)) {
-                Ok(idx) => {
-                    let mut inner = hub.lock();
-                    if inner.active.log_id == Some(log_id) {
-                        inner.worked = Some((log_id, idx));
+            loop {
+                let before = hub.lock().noted;
+                match hub.with_reader(|st| st.worked_index(log_id, |call| cty.as_ref()?.lookup(call)?.dxcc)) {
+                    Ok(idx) => {
+                        let mut inner = hub.lock();
+                        // A QSO logged while counting may be missing from this count.
+                        if inner.noted != before {
+                            continue;
+                        }
+                        if inner.active.log_id == Some(log_id) {
+                            inner.worked = Some((log_id, idx));
+                        }
                     }
+                    Err(e) => tracing::warn!("worked index: {e}"),
                 }
-                Err(e) => tracing::warn!("worked index: {e}"),
+                break;
             }
             if let Err(e) = hub.build_award_cells(log_id) {
                 tracing::warn!("award index: {e}");
@@ -718,10 +772,18 @@ impl Hub {
 
     /// Flags the listed FTx decodes again against the active log, and tells the UI to reload them.
     fn reflag_decodes(&self) {
+        let cty = self.cty();
+        let year = chrono::Datelike::year(&chrono::Utc::now());
         {
             let mut inner = self.lock();
+            let flags: Vec<_> = inner
+                .decodes
+                .iter()
+                .map(|d| d.call.as_deref().and_then(|c| inner.decode_marathon(cty.as_deref(), year, c, d.entity.as_ref(), d.band.as_deref(), &d.mode).0))
+                .collect();
             let Inner { decodes, worked, .. } = &mut *inner;
-            for d in decodes.iter_mut() {
+            for (d, marathon) in decodes.iter_mut().zip(flags) {
+                d.marathon = marathon;
                 d.needed = match (worked.as_ref(), &d.call) {
                     (Some((_, idx)), Some(call)) => Some(idx.needed_in(call, d.entity.as_ref().and_then(|e| e.dxcc), d.band.as_deref(), Some(&d.mode), d.grid.as_deref())),
                     _ => None,
@@ -796,6 +858,8 @@ impl Hub {
 
     /// Records a newly logged QSO in the worked-before sets.
     pub fn note_qso(&self, log_id: i64, f: &Fields) {
+        // Before the sets are updated: see `rebuild_worked`.
+        self.lock().noted += 1;
         // The award cells take the QSO only if it is the one change since they were
         // counted; otherwise they are stale and get recounted when next asked.
         if let Ok(version) = self.with_store(|st| st.qso_version()) {
@@ -1029,6 +1093,7 @@ impl Hub {
         self.remove_radios("n1mm:");
         let mut inner = self.lock();
         inner.instances.clear();
+        inner.clocks.clear();
         drop(inner);
         self.emit(json!({"type": "ftx_instances", "instances": []}));
         self.emit(json!({"type": "integrations", "config": cfg}));
@@ -1135,6 +1200,7 @@ impl Hub {
             freq_hz: inst.dial_freq + u64::from(inst.tx_df),
             entity: None,
             needed: None,
+            marathon: None,
             low_confidence: false,
             source: inst.source.clone(),
             slice: inst.slice.clone(),
@@ -1166,7 +1232,7 @@ impl Hub {
         }
     }
 
-    fn on_wsjtx(&self, msg: wsjtx::Message, from: SocketAddr) {
+    fn on_wsjtx(self: &Arc<Self>, msg: wsjtx::Message, from: SocketAddr) {
         use wsjtx::Message as M;
         match msg {
             M::Heartbeat { id, .. } => {
@@ -1204,7 +1270,9 @@ impl Hub {
                     let src = ftx_source(&id, &configuration_name, dial_freq, inner.radios.values());
                     let color_index = inner.ftx_color(&id);
                     let tx_listed = inner.instances.get(&id).and_then(|i| i.tx_listed);
+                    let clock_off = inner.instances.get(&id).filter(|i| i.mode == mode).and_then(|i| i.clock_off);
                     let inst = FtxInstance {
+                        clock_off,
                         id: id.clone(),
                         dial_freq,
                         band: band_for_freq(dial_freq as f64 / 1e6).map(str::to_string),
@@ -1273,6 +1341,7 @@ impl Hub {
                     }
                 }
                 if let Some(decode) = self.make_decode(d) {
+                    self.judge_clock(&decode);
                     self.emit(json!({"type": "decode", "decode": &decode}));
                     if decode.raw.new {
                         self.highlight_in_wsjtx(&decode);
@@ -1303,6 +1372,7 @@ impl Hub {
                 let instances = {
                     let mut inner = self.lock();
                     inner.instances.remove(&id);
+                    inner.clocks.remove(&id);
                     inner.instances.values().cloned().collect::<Vec<_>>()
                 };
                 self.remove_radios(&format!("wsjtx:{id}"));
@@ -1315,6 +1385,26 @@ impl Hub {
             }
             _ => {}
         }
+    }
+
+    /// Updates an instance's clock warning from a decode, telling the UI when it changes.
+    fn judge_clock(&self, d: &FtxDecode) {
+        // Replays, recordings played back and doubtful decodes say nothing about the clock now.
+        if !d.raw.new || d.raw.off_air || d.low_confidence {
+            return;
+        }
+        let Some(call) = &d.call else { return };
+        let instances = {
+            let mut inner = self.lock();
+            let watch = inner.clocks.entry(d.instance.clone()).or_default();
+            let off = watch.add(&d.mode, call, d.raw.time_ms, d.dt, Instant::now());
+            match inner.instances.get_mut(&d.instance) {
+                Some(i) if i.clock_off != off => i.clock_off = off,
+                _ => return,
+            }
+            inner.instances.values().cloned().collect::<Vec<_>>()
+        };
+        self.emit(json!({"type": "ftx_instances", "instances": instances}));
     }
 
     /// Colours the sender of a decode in WSJT-X's Band Activity window when it is needed (new
@@ -1338,9 +1428,11 @@ impl Hub {
         let _ = socket.try_send_to(&packet, inst.addr);
     }
 
-    fn make_decode(&self, d: wsjtx::Decode) -> Option<FtxDecode> {
+    fn make_decode(self: &Arc<Self>, d: wsjtx::Decode) -> Option<FtxDecode> {
         let ft = wsjtx::parse_ft_message(&d.message);
         let entity = ft.from.as_deref().and_then(|c| self.entity(c));
+        let cty = self.cty();
+        let year = chrono::Datelike::year(&chrono::Utc::now());
         let mut inner = self.lock();
         let color_index = inner.ftx_color(&d.id);
         let inst = inner.instances.get(&d.id);
@@ -1364,10 +1456,19 @@ impl Hub {
                 ..Default::default()
             })
         });
+        let (marathon, stale) = match &ft.from {
+            Some(call) => inner.decode_marathon(cty.as_deref(), year, call, entity.as_ref(), band.as_deref(), &mode),
+            None => (None, false),
+        };
         inner.seq += 1;
+        let seq = inner.seq;
+        drop(inner);
+        if stale {
+            self.recount_marathon();
+        }
         let time = d.time_ms / 1000;
         Some(FtxDecode {
-            seq: inner.seq,
+            seq,
             instance: d.id.clone(),
             time: format!("{:02}{:02}{:02}", time / 3600, time / 60 % 60, time % 60),
             snr: d.snr,
@@ -1385,6 +1486,7 @@ impl Hub {
             freq_hz: dial + d.df as u64,
             entity,
             needed,
+            marathon,
             low_confidence: d.low_confidence,
             source,
             slice,

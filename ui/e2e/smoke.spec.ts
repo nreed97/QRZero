@@ -408,6 +408,14 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await stats.getByRole("tab", { name: "Map" }).click();
   await expect(stats.getByRole("img", { name: "Map of the places worked" })).toBeVisible();
   await stats.screenshot({ path: "e2e-results/stats-map.png" });
+  // The year picture switches to one year, and saves as a PNG.
+  await stats.getByRole("tab", { name: "Year picture" }).click();
+  await expect(stats.getByRole("img", { name: /^\d{4} in review picture$/ })).toBeVisible();
+  await expect(stats.getByLabel("Period")).not.toHaveValue("all");
+  const saved = page.waitForEvent("download");
+  await stats.getByRole("button", { name: "Save picture" }).click();
+  expect((await saved).suggestedFilename()).toMatch(/-\d{4}-in-review\.png$/);
+  await stats.screenshot({ path: "e2e-results/stats-year.png" });
   await stats.getByRole("button", { name: "Close", exact: true }).last().click();
   await expect(stats).toHaveCount(0);
   // About names the installed version and links to the project.
@@ -967,6 +975,22 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.getByRole("button", { name: "DXCC", exact: true }).click();
   await expect(page.locator(".ftx-msg", { hasText: "Honor Roll" })).toBeVisible();
   await page.screenshot({ path: "e2e-results/awards-dxcc.png" });
+  // To confirm: what is worked for DXCC and not confirmed, with the QSOs to ask about.
+  await page.getByRole("button", { name: "To confirm", exact: true }).click();
+  await expect(page.locator(".chase-head")).toContainText("to confirm");
+  await page.locator(".chase-table tbody tr").first().click();
+  await expect(page.locator(".chase-detail").getByRole("button", { name: "Queue card" }).first()).toBeVisible();
+  await page.screenshot({ path: "e2e-results/awards-chase.png" });
+  // It has its own tick in Settings, for those who don't chase awards.
+  await fromMenu(page, "Settings…");
+  await page.getByRole("button", { name: "Awards", exact: true }).click();
+  await page.getByRole("checkbox", { name: /^To confirm/ }).uncheck();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("button", { name: "To confirm", exact: true })).toHaveCount(0);
+  await fromMenu(page, "Settings…");
+  await page.getByRole("button", { name: "Awards", exact: true }).click();
+  await page.getByRole("checkbox", { name: /^To confirm/ }).check();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // The DX Marathon counts one year at a time; these QSOs are from 2024.
   await page.getByRole("button", { name: "Marathon", exact: true }).click();
   await page.getByLabel("Marathon year").selectOption("2024");
@@ -1010,6 +1034,11 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.getByRole("tab", { name: "Log", exact: true }).click();
 
   // Awards you don't chase can be switched off in Settings; they leave the Awards pane.
+  // Keeps the last copy of the window settings that this window saved to the database.
+  let savedCopy = "";
+  page.on("request", (r) => {
+    if (r.method() === "PUT" && r.url().endsWith("/api/prefs/ui.local")) savedCopy = r.postData() ?? "";
+  });
   await fromMenu(page, "Settings…");
   await page.getByRole("button", { name: "Awards", exact: true }).click();
   await page.screenshot({ path: "e2e-results/settings-awards-on.png" });
@@ -1027,12 +1056,17 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await expect(page.getByRole("button", { name: "FISTS" })).toHaveCount(0);
   await page.screenshot({ path: "e2e-results/awards-no-cw.png" });
   // The choice survives a restart: the desktop app's browser storage is new each launch, so only the database copy counts.
-  await expect.poll(async () => JSON.stringify(await (await page.request.get("/api/prefs/ui.local", { headers })).json())).toContain("qrzero.awards_off");
+  const hidden = () => [...(JSON.parse(savedCopy || "{}")["qrzero.awards_off"]?.off ?? [])].sort();
+  await expect.poll(hidden).toEqual(["cwops", "fists", "naqcc", "skcc"]);
+  // The other specs save over the same database copy, so hand the reloaded window the one this window wrote.
+  const afterRestart = savedCopy;
+  await page.route("**/api/prefs/ui.local", (r) => (r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: afterRestart }) : r.continue()));
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole("tab", { name: "Awards" }).click();
   await expect(page.getByRole("button", { name: "WAZ" })).toBeVisible();
   await expect(page.getByRole("button", { name: "SKCC" })).toHaveCount(0);
+  await page.unroute("**/api/prefs/ui.local");
   await fromMenu(page, "Settings…");
   await page.getByRole("button", { name: "Awards", exact: true }).click();
   await page.getByRole("button", { name: "Select all" }).click();
@@ -1060,6 +1094,25 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.getByLabel("Search results").getByRole("button").first().click();
   await expect(page.locator("article.doc mark").first()).toBeVisible();
   await page.screenshot({ path: "e2e-results/help-search-page.png" });
+});
+
+test("warns when a WSJT-X's decodes show its clock is out", async ({ page }) => {
+  await page.goto("/?token=e2e");
+  await page.getByRole("tab", { name: "FTx monitor" }).click();
+  const now = Date.now() % 86_400_000;
+  const period = now - (now % 15_000);
+  const heard = [["K1ABC", "FN42", 1.3], ["JA1XYZ", "PM95", 1.5], ["DL2ABC", "JO31", 1.4], ["W9XYZ", "EN52", 1.2], ["G4ABC", "IO91", 1.4], ["VK3ABC", "QF22", 1.6]] as const;
+  const periodOf = (t: number) => heard.map(([call, grid, dt], i) => decode(t, -8 - i, `CQ ${call} ${grid}`, dt));
+  await sendWsjtx([status(), ...periodOf(period - 15_000), ...periodOf(period)]);
+  await expect(page.getByTestId("ftx-clock")).toHaveText("DT +1.4 s: check clock");
+  await expect(page.getByText("Check clock: DT +1.4 s")).toBeVisible();
+  await page.screenshot({ path: "e2e-results/clock-warning.png" });
+  await page.getByRole("button", { name: "Hide the clock warning" }).click();
+  await expect(page.getByText("Check clock: DT +1.4 s")).toHaveCount(0);
+  // Closing WSJT-X (type 6) takes the warning with it, for the tests that follow.
+  await sendWsjtx([wsjtx(6, [])]);
+  await expect(page.getByTestId("ftx-clock")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Log", exact: true }).click();
 });
 
 /** A WSJT-X UDP datagram: magic, schema 2, message type and instance id, then the fields. */
@@ -1094,9 +1147,9 @@ function fullStatus(o: { transmitting: boolean; txMessage: string; dx: string; r
     qstr("Default"), qstr(o.txMessage),
   ]);
 }
-function decode(timeMs: number, snr: number, message: string): Buffer {
+function decode(timeMs: number, snr: number, message: string, offset = 0.1): Buffer {
   const dt = Buffer.alloc(8);
-  dt.writeDoubleBE(0.1);
+  dt.writeDoubleBE(offset);
   return wsjtx(2, [bools(true), u32(timeMs), i32(snr), dt, u32(1000 + snr * -10), qstr("~"), qstr(message), bools(false, false)]);
 }
 async function sendWsjtx(packets: Buffer[]) {

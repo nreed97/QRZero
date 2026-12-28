@@ -181,6 +181,39 @@ fn decode_from(id: &str, time_ms: u32, snr: i32, df: u32, message: &str) -> Vec<
     p.0
 }
 
+#[tokio::test]
+async fn a_wsjtx_whose_decodes_all_arrive_late_is_warned_about_alone() {
+    let api = Api::new().await;
+    setup(&api).await;
+    let port = free_udp_port();
+    let mut cfg = api.get("/integrations").await["config"].clone();
+    cfg["wsjtx_listen"] = json!(format!("127.0.0.1:{port}"));
+    api.send(reqwest::Method::PUT, "/integrations", Some(cfg), None).await;
+    let server = format!("127.0.0.1:{port}");
+    let wsjtx = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    for id in ["PC", "Mac"] {
+        wsjtx.send_to(&status_from(id, 14_074_000, "FT8"), &server).await.unwrap();
+    }
+    let calls = ["K1ABC", "K2ABC", "K3ABC", "K4ABC", "K5ABC", "K6ABC"];
+    for (id, dt) in [("PC", 0.2), ("Mac", 1.6)] {
+        for period in [45_015_000, 45_030_000] {
+            for call in calls {
+                let mut p = Packet::new(2, id);
+                p.bool(true).u32(period).i32(-10).f64(dt).u32(1000).str("~").str(&format!("CQ {call} FN42")).bool(false).bool(false);
+                wsjtx.send_to(&p.0, &server).await.unwrap();
+            }
+        }
+    }
+    let ftx = api.wait_for("/ftx", None, |v| v["decodes"].as_array().is_some_and(|d| d.len() == 24)).await;
+    let off = |id: &str| ftx["instances"].as_array().unwrap().iter().find(|i| i["id"] == id).unwrap()["clock_off"].clone();
+    assert_eq!(off("Mac"), json!(1.6));
+    assert_eq!(off("PC"), Value::Null);
+    // A later status from the same program keeps the warning.
+    wsjtx.send_to(&status_from("Mac", 14_075_000, "FT8"), &server).await.unwrap();
+    let ftx = api.wait_for("/ftx", None, |v| v["instances"].as_array().is_some_and(|i| i.iter().any(|i| i["dial_freq"] == 14_075_000))).await;
+    assert!(ftx["instances"].as_array().unwrap().iter().any(|i| i["clock_off"] == json!(1.6)), "{ftx}");
+}
+
 fn logged_adif(adif: &str) -> Vec<u8> {
     let mut p = Packet::new(12, "WSJT-X");
     p.str(adif);
@@ -194,6 +227,48 @@ async fn setup(api: &Api) -> (i64, i64) {
     api.send(reqwest::Method::POST, "/cty", None, Some(CTY)).await;
     api.post("/station/active", json!({"log_id": log, "location_id": loc, "station_callsign": "N0CALL"})).await;
     (log, loc)
+}
+
+#[tokio::test]
+async fn wsjtx_decodes_carry_marathon_needs() {
+    let api = Api::new().await;
+    let (log, _) = setup(&api).await;
+    let port = free_udp_port();
+    let mut cfg = api.get("/integrations").await["config"].clone();
+    cfg["wsjtx_listen"] = json!(format!("127.0.0.1:{port}"));
+    api.put("/integrations", cfg).await;
+    // Japan was worked last year and the USA this year, so only Japan and zone 25 are still needed.
+    let today = chrono::Utc::now().format("%Y%m%d").to_string();
+    let last_year = format!("{}0601", &today[..4].parse::<i32>().unwrap() - 1);
+    for (call, date) in [("JA1AAA", last_year.as_str()), ("K9ZZZ", today.as_str())] {
+        api.post(&format!("/logs/{log}/qsos"), json!({"location_id": null, "fields": {"CALL": call, "QSO_DATE": date, "TIME_ON": "0000", "BAND": "20m", "MODE": "FT8"}})).await;
+    }
+
+    let wsjtx = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let server = format!("127.0.0.1:{port}");
+    wsjtx.send_to(&status(14_074_000, "FT8"), &server).await.unwrap();
+    wsjtx.send_to(&decode(45_015_000, -12, 1200, "CQ K1ABC FN42"), &server).await.unwrap();
+    wsjtx.send_to(&decode(45_015_000, -3, 800, "CQ JA1AAA PM95"), &server).await.unwrap();
+    let ftx = api.wait_for("/ftx", None, |v| v["decodes"].as_array().is_some_and(|d| d.len() == 2)).await;
+    assert_eq!(ftx["decodes"][1]["marathon"], Value::Null, "off until ticked: {ftx}");
+
+    // Ticking DX Marathon flags the decodes already listed.
+    api.put("/award-goals", json!({"marathon": true})).await;
+    let ftx = api.wait_for("/ftx", None, |v| v["decodes"][1]["marathon"].is_object()).await;
+    assert_eq!(ftx["decodes"][1]["marathon"], json!({"country": true, "zone": true}), "{ftx}");
+    assert_eq!(ftx["decodes"][0]["marathon"], Value::Null, "{ftx}");
+
+    // Bands left out of the spot flags are left out here too.
+    api.put("/award-goals", json!({"marathon": true, "bands": ["40m"]})).await;
+    api.wait_for("/ftx", None, |v| v["decodes"][1]["marathon"].is_null()).await;
+
+    // The Marathon's rules stop at 6 m, so the same station on 2 m adds nothing.
+    api.put("/award-goals", json!({"marathon": true, "bands": []})).await;
+    api.wait_for("/ftx", None, |v| v["decodes"][1]["marathon"].is_object()).await;
+    wsjtx.send_to(&status(144_174_000, "FT8"), &server).await.unwrap();
+    wsjtx.send_to(&decode(45_030_000, -3, 800, "CQ JA1AAA PM95"), &server).await.unwrap();
+    let ftx = api.wait_for("/ftx", None, |v| v["decodes"].as_array().is_some_and(|d| d.len() == 3)).await;
+    assert_eq!((ftx["decodes"][2]["band"].as_str(), &ftx["decodes"][2]["marathon"]), (Some("2m"), &Value::Null), "{ftx}");
 }
 
 #[tokio::test]

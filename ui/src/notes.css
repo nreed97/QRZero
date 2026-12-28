@@ -78,3 +78,13 @@
   text-overflow: ellipsis;
   cursor: default;
 }
+
+/* How the station QSLs: compact; a long note stops after two lines, the rest on hover. */
+.qsl-route {
+  margin-top: 4px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

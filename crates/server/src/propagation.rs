@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{DateTime, NaiveDateTime, Utc};
 use quick_xml::events::{BytesStart, Event};
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -156,7 +156,7 @@ fn attr(e: &BytesStart, name: &[u8]) -> String {
     e.attributes()
         .flatten()
         .find(|a| a.key.local_name().as_ref().eq_ignore_ascii_case(name))
-        .and_then(|a| a.unescape_value().ok().map(|v| v.trim().to_string()))
+        .and_then(|a| a.normalized_value(XmlVersion::Implicit1_0).ok().map(|v| v.trim().to_string()))
         .unwrap_or_default()
 }
 

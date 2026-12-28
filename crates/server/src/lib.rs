@@ -26,9 +26,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 mod backups;
+mod chase;
+mod clock;
 mod label;
 mod cluster;
 mod notify;
+mod openings;
 mod propagation;
 mod qsl;
 mod startup;
@@ -132,6 +135,7 @@ struct AppState {
     hub: Arc<Hub>,
     cluster: Arc<Cluster>,
     psk: Arc<psk::Psk>,
+    openings: Arc<openings::Openings>,
     qsl: Arc<Qsl>,
     propagation: Arc<propagation::Propagation>,
     startup: Arc<startup::Startup>,
@@ -203,6 +207,7 @@ pub async fn start(cfg: Config) -> anyhow::Result<Running> {
     }
     let cluster = Cluster::new(&hub);
     let psk = psk::Psk::new(&hub);
+    let openings = openings::Openings::new(&hub);
     hub.notify.set_token(secrets::get(&store.lock().unwrap_or_else(|p| p.into_inner()), &cfg.secret_service, notify::TOKEN_SECRET).ok().flatten());
     let qsl = Qsl::new(store.clone(), hub.clone(), cfg.secret_service.clone(), cfg.data_dir.clone(), cfg.qsl_endpoints);
     qsl.start();
@@ -219,6 +224,7 @@ pub async fn start(cfg: Config) -> anyhow::Result<Running> {
         startup,
         cluster,
         psk,
+        openings,
         qsl,
         propagation: propagation::Propagation::new(cfg.propagation_url),
         qrz: tokio::sync::Mutex::new(None),
@@ -292,8 +298,11 @@ fn router(state: Shared, loopback_only: bool) -> Router {
         .route("/logs/{id}/paper-queue", get(paper_queue))
         .route("/logs/{id}/awards/{award}", get(award))
         .route("/logs/{id}/club-awards", get(club_awards))
+        .route("/logs/{id}/chase", get(chase::list))
+        .route("/chase/lotw-users", post(chase::fetch_lotw_users))
         .route("/logs/{id}/marathon", get(marathon))
         .route("/logs/{id}/stats", get(log_stats))
+        .route("/logs/{id}/best-time", get(best_time))
         .route("/logs/{id}/cwt-extra", put(put_cwt_extra))
         .route("/logs/{id}/lookup/{call}", get(lookup))
         .route("/logs/{id}/award-hints", get(award_hints))
@@ -344,6 +353,7 @@ fn router(state: Shared, loopback_only: bool) -> Router {
         .route("/dxpeditions/refresh", post(dxped_refresh))
         .route("/pota", get(pota_get))
         .route("/psk", get(psk_get).put(psk_put))
+        .route("/openings", get(openings_get).put(openings_put))
         .route("/mostwanted", get(mostwanted_get))
         .route("/mostwanted/refresh", post(mostwanted_refresh))
         .route("/updates", get(updates_get).put(updates_put))
@@ -963,6 +973,52 @@ async fn log_stats(State(s): State<Shared>, Path(id): Path<i64>, Query(q): Query
 }
 
 #[derive(Deserialize)]
+struct BestTimeQuery {
+    /// The DXCC entity to reach.
+    dxcc: u32,
+    /// The operator's grid square; empty when the location has none.
+    #[serde(default)]
+    grid: String,
+    /// How far around the country to count, km (0: the country alone); absent for automatic.
+    radius: Option<f64>,
+    /// "cw", "phone" or "digital"; empty or "mixed" counts every mode.
+    #[serde(default)]
+    mode: String,
+    /// Count only this month (1 to 12) and the ones either side, of any year; absent for all.
+    month: Option<u32>,
+}
+
+/// On which bands and hours the log has reached a country or its part of the world.
+async fn best_time(State(s): State<Shared>, Path(id): Path<i64>, Query(q): Query<BestTimeQuery>) -> ApiResult<qrzero_core::besttime::BestTime> {
+    use qrzero_core::besttime::{BestTally, Place};
+    let cty = s.hub.cty();
+    let mut places = std::collections::BTreeMap::new();
+    // The first of each code is the DXCC entity itself; the WAE-only areas share its code.
+    for e in cty.iter().flat_map(|c| c.entities()) {
+        if let Some(d) = e.dxcc {
+            places.entry(d).or_insert_with(|| Place { name: e.name.clone(), lat: e.lat, lon: e.lon });
+        }
+    }
+    let radius = q.radius.filter(|r| r.is_finite() && *r >= 0.0);
+    let Some(mut tally) = BestTally::new(q.dxcc, places, &q.grid, radius) else {
+        return Err(ApiError(StatusCode::BAD_REQUEST, "that country isn't in the country file (is it loaded?)".into()));
+    };
+    let group = match q.mode.to_ascii_lowercase().as_str() {
+        "cw" => Some("CW"),
+        "phone" => Some("PHONE"),
+        "digital" => Some("DIGITAL"),
+        _ => None,
+    };
+    let months: Vec<u32> = q.month.filter(|m| (1..=12).contains(m)).map(|m| vec![(m + 10) % 12 + 1, m, m % 12 + 1]).unwrap_or_default();
+    let out = dbr(&s, move |st| {
+        st.for_each_best_time_qso(id, group, &months, |c| cty_facts(cty.as_deref(), c).dxcc, |qso| tally.add(qso))?;
+        Ok(tally.finish())
+    })
+    .await?;
+    Ok(Json(out))
+}
+
+#[derive(Deserialize)]
 struct MarathonQuery {
     /// Comma-separated station callsigns; empty means all.
     #[serde(default)]
@@ -1169,7 +1225,9 @@ fn fill_blanks(fields: &mut Fields, station: &Fields) -> Vec<String> {
     let mut filled = Vec::new();
     for (k, v) in station {
         // The mailing address is shown on request (paper QSL queue), never copied into every QSO.
-        if k == "CALL" || k == "QRZ_ADDRESS" || k.starts_with("MY_") || v.trim().is_empty() {
+        // Nor are the station's QSL habits: they are about the station today, not this QSO.
+        let habit = matches!(k.as_str(), "QRZ_BUREAU" | "QRZ_DIRECT" | "QRZ_LOTW" | "QRZ_EQSL" | "QRZ_MQSL");
+        if k == "CALL" || k == "QRZ_ADDRESS" || habit || k.starts_with("MY_") || v.trim().is_empty() {
             continue;
         }
         if fields.get(k).is_none_or(|old| old.trim().is_empty()) {
@@ -1977,6 +2035,8 @@ async fn events(State(s): State<Shared>) -> axum::response::Sse<impl futures_uti
 
 async fn set_active(State(s): State<Shared>, Json(b): Json<Active>) -> ApiResult<()> {
     s.hub.set_active(b);
+    // Band openings listens around the active location's grid square.
+    s.openings.refresh();
     Ok(Json(()))
 }
 
@@ -2250,8 +2310,13 @@ async fn watch_put(State(s): State<Shared>, Json(entries): Json<Vec<watch::Watch
     Ok(Json(saved))
 }
 
-fn dxped_view(s: &Shared) -> serde_json::Value {
-    s.hub.dxped.view(&s.hub, chrono::Utc::now().date_naive())
+/// Off the async threads: the scorecards read the log.
+async fn dxped_view(s: &Shared) -> ApiResult<serde_json::Value> {
+    let hub = s.hub.clone();
+    tokio::task::spawn_blocking(move || hub.dxped.view(&hub, chrono::Utc::now().date_naive()))
+        .await
+        .map(Json)
+        .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
 }
 
 #[derive(Deserialize)]
@@ -2286,13 +2351,13 @@ async fn contests_refresh(State(s): State<Shared>) -> ApiResult<serde_json::Valu
 }
 
 async fn dxped_get(State(s): State<Shared>) -> ApiResult<serde_json::Value> {
-    Ok(Json(dxped_view(&s)))
+    dxped_view(&s).await
 }
 
 /// Replaces the hand-added list.
 async fn dxped_put(State(s): State<Shared>, Json(list): Json<Vec<dxped::Planned>>) -> ApiResult<serde_json::Value> {
     dxped::save_manual(&s.hub, list).map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e))?;
-    Ok(Json(dxped_view(&s)))
+    dxped_view(&s).await
 }
 
 async fn pota_get(State(s): State<Shared>, Query(q): Query<std::collections::HashMap<String, String>>) -> Json<serde_json::Value> {
@@ -2311,7 +2376,7 @@ async fn mostwanted_refresh(State(s): State<Shared>) -> Json<serde_json::Value> 
 
 async fn dxped_refresh(State(s): State<Shared>) -> ApiResult<serde_json::Value> {
     dxped::refresh(&s.hub, true).await;
-    Ok(Json(dxped_view(&s)))
+    dxped_view(&s).await
 }
 
 async fn watch_hits(State(s): State<Shared>) -> ApiResult<Vec<watch::WatchHit>> {
@@ -2322,6 +2387,15 @@ async fn watch_hits(State(s): State<Shared>) -> ApiResult<Vec<watch::WatchHit>> 
 
 async fn psk_get(State(s): State<Shared>) -> Json<serde_json::Value> {
     Json(s.psk.view())
+}
+
+async fn openings_get(State(s): State<Shared>) -> Json<serde_json::Value> {
+    Json(s.openings.view())
+}
+
+async fn openings_put(State(s): State<Shared>, Json(cfg): Json<openings::OpeningsConfig>) -> ApiResult<serde_json::Value> {
+    s.openings.save_config(cfg).map_err(|e| ApiError(StatusCode::BAD_REQUEST, e))?;
+    Ok(Json(s.openings.view()))
 }
 
 async fn psk_put(State(s): State<Shared>, Json(cfg): Json<psk::PskConfig>) -> ApiResult<serde_json::Value> {

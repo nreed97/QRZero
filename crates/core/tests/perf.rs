@@ -65,6 +65,16 @@ fn large_log_speed() {
     let calls = vec!["N0CALL".to_string()];
     let pending = timed("QSOs waiting for QRZ", &|| st.count_pending(log, "QRZCOM_QSO_UPLOAD_STATUS", &calls, None, 0).unwrap());
     let batch = timed("next QRZ upload batch", &|| st.pending_uploads(log, "QRZCOM_QSO_UPLOAD_STATUS", &calls, None, 0, 50).unwrap().len() as i64);
+    // A month, as the DXpedition scorecards read it, and the whole log (an entry with no dates).
+    let slot_qsos = |since: Option<i64>, until: Option<i64>| {
+        let mut n = 0;
+        st.for_each_slot_qso(log, since, until, |_, _, _, _| n += 1).unwrap();
+        n
+    };
+    let (first, last) = st.qso_time_range(log, &[]).unwrap().unwrap();
+    let month = timed("scorecard QSOs, one month", &|| slot_qsos(Some(last - 30 * 86_400), Some(last + 1)));
+    let all = timed("scorecard QSOs, whole log", &|| slot_qsos(None, None));
+    assert!(first < last && month.as_millis() < 100 && all.as_millis() < 500, "scorecards too slow: {month:?}, {all:?}");
     let t = Instant::now();
     let mut tally = qrzero_core::awards::Tally::new(qrzero_core::awards::Award::Dxcc, Default::default(), Default::default());
     st.for_each_award_qso(log, &[], |c| qrzero_core::awards::CtyFacts { dxcc: Some(c.len() as u32), ..Default::default() }, |q| tally.add(q)).unwrap();
@@ -72,6 +82,16 @@ fn large_log_speed() {
     let award = t.elapsed();
     println!("DXCC award table ({rows} rows): {award:?}");
     assert!(award.as_millis() < 1000, "the awards tab should open quickly");
+    // The chase list, with every QSO unconfirmed: the worst case for picking candidates.
+    let t = Instant::now();
+    let mut chase = qrzero_core::chase::ChaseTally::default();
+    st.for_each_award_qso(log, &[], |c| qrzero_core::awards::CtyFacts { dxcc: Some((c.len() + c.as_bytes()[1] as usize * 3) as u32), ..Default::default() }, |q| chase.add(q)).unwrap();
+    let gaps = chase.gaps(&st.asked_qso_ids(log).unwrap());
+    let fields = st.fields_of(&gaps.ids()).unwrap();
+    let list = gaps.finish(&fields, &Default::default(), &Default::default());
+    let took = t.elapsed();
+    println!("chase list ({} entities, {} QSOs read): {took:?}", list.entities.len(), fields.len());
+    assert!(took.as_millis() < 1500, "the chase list should open quickly: {took:?}");
     let t = Instant::now();
     let filter = qrzero_core::stats::StatsFilter::default();
     let mut stats = qrzero_core::stats::StatsTally::new(Default::default(), &filter);
@@ -80,6 +100,14 @@ fn large_log_speed() {
     let took = t.elapsed();
     println!("statistics over {} QSOs ({} entities): {took:?}", stats.total_qsos, stats.entities_worked);
     assert!(took.as_millis() < 1000, "the statistics window should open quickly");
+    let t = Instant::now();
+    let places = [(291, "A", 40.0, -100.0), (6, "B", 36.0, 138.0)].into_iter().map(|(d, n, lat, lon)| (d, qrzero_core::besttime::Place { name: n.into(), lat, lon })).collect();
+    let mut best = qrzero_core::besttime::BestTally::new(6, places, "EN26", None).unwrap();
+    st.for_each_best_time_qso(log, None, &[], |c| Some(c.len() as u32), |q| best.add(q)).unwrap();
+    let best = best.finish();
+    let took = t.elapsed();
+    println!("best time to try ({} QSOs counted): {took:?}", best.qsos);
+    assert!(took.as_millis() < 1000, "the best-time window should open quickly");
     let t = Instant::now();
     let idx = st.worked_index(log, |c| Some(c.len() as u32)).unwrap();
     println!("worked index of {} calls: {:?}", idx.len(), t.elapsed());

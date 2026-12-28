@@ -61,3 +61,27 @@ test("the DX Marathon spot flag switches on and off in Settings", async ({ page 
   await marathon.uncheck();
   expect((await (await off).json()).marathon).toBe(false);
 });
+
+test("the Marathon view compares this year with the same date last year", async ({ page }) => {
+  const year = new Date().getUTCFullYear();
+  const hit = (key: string, date: string) => ({ key, name: key, call: `${key}1AA`, date, id: 1, cw: true, phone: false, digital: false });
+  // Last year: one country and one zone by today, one country not until 31 December.
+  const data = (y: number, countries: ReturnType<typeof hit>[], zones: ReturnType<typeof hit>[]) => ({ year: y, years: [year, year - 1], countries, zones, missing_zones: [], score: countries.length + zones.length });
+  const late = new Date().toISOString().slice(5, 10) === "12-31" ? [] : [hit("G", `${year - 1}-12-31`)];
+  await page.route("**/api/logs/*/marathon?*", (r) => {
+    const asked = new URL(r.request().url()).searchParams.get("year");
+    return r.fulfill({
+      json: asked === String(year - 1)
+        ? data(year - 1, [hit("JA", `${year - 1}-01-01`), ...late], [hit("25", `${year - 1}-01-01`)])
+        : data(year, [hit("I", `${year}-01-01`), hit("F", `${year}-01-01`)], [hit("15", `${year}-01-01`)]),
+    });
+  });
+  await page.goto("/?token=e2e");
+  await closeWizard(page);
+  await page.getByRole("tab", { name: "Awards" }).click();
+  await page.getByRole("button", { name: "Marathon", exact: true }).click();
+  await expect(page.locator(".marathon-compare")).toHaveText(new RegExp(`^By ${year - 1}-\\d\\d-\\d\\d you had 2 \\(1 countries \\+ 1 zones\\)\\. Now: 1 ahead\\.$`));
+  // Leave the Log in front for the specs that follow.
+  await page.getByRole("button", { name: "DXCC", exact: true }).click();
+  await page.getByRole("tab", { name: "Log" }).click();
+});

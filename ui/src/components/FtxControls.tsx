@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
+import { clockDetail, clockDt } from "../clockWarning";
 import { qsoStage } from "../ftxStage";
 import type { FtxInstance } from "../types";
 import FtxCycleTimer from "./FtxCycleTimer";
@@ -101,6 +102,7 @@ function InstanceLine({ i, mycall, timer, label, tag, title, onMsg }: {
         {timer && <FtxCycleTimer i={i} />}
         <span className="mono txmsg" title="The message being sent, or to be sent next" data-testid="ftx-txmsg">Tx: {i.tx_message || "-"}</span>
         {stage.kind !== "idle" && <span className={`stage stage-${stage.kind}`} title="Where the QSO is, from the message being sent" data-testid="ftx-stage">{stage.text}</span>}
+        {i.clock_off !== null && <span className="warn" title={clockDetail(name, i.clock_off)} data-testid="ftx-clock">{clockDt(i.clock_off)}: check clock</span>}
         {i.tx_watchdog && <span className="warn" title="WSJT-X's Tx watchdog stopped transmitting. Tick Enable Tx in WSJT-X, or answer a station, to carry on.">Tx watchdog</span>}
         <span className="spacer" />
         <button className="halt" onClick={() => void halt(false)} title="Stop transmitting now (Halt Tx)">Halt TX</button>

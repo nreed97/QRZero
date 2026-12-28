@@ -6,6 +6,7 @@ import { SLOT_GROUPS, slotGroup } from "../modes";
 import type { AwardHint, AwardKind, LookupResult, SlotGrid, SlotPick } from "../types";
 import type { EntryContext } from "./EntryPanel";
 import { useLiveNote } from "../notes";
+import { qslRoute } from "../qslRoute";
 import "../notes.css";
 
 interface StationProps {
@@ -36,6 +37,9 @@ export default function LookupPanel({ logId, result, entry, refreshKey, slot, on
   }
   const s = result.station;
   const w = result.worked;
+  // The entry form's QSL via (typed, or carried from the last QSO) wins, as long as it is for this call.
+  const sameCall = (entry.fields.CALL ?? "").trim().toUpperCase() === result.call.toUpperCase();
+  const qsl = qslRoute(result.call, (sameCall ? entry.fields.QSL_VIA : undefined) ?? s?.QSL_VIA ?? "", s ?? {}).join(" · ");
   const flags: { text: string; cls: string }[] = [];
   if (w.call_count === 0) flags.push({ text: "First QSO with this call", cls: "info" });
   else if (w.call_slots.some(([b, m]) => b === entry.band && m === entry.mode)) {
@@ -54,8 +58,6 @@ export default function LookupPanel({ logId, result, entry, refreshKey, slot, on
           <div className="muted">
             {[s.GRIDSQUARE && `Grid ${s.GRIDSQUARE}`, s.DXCC && `DXCC ${s.DXCC}`, s.CQZ && `CQ ${s.CQZ}`, s.ITUZ && `ITU ${s.ITUZ}`].filter(Boolean).join(" · ")}
           </div>
-          {s.QSL_VIA && <div className="muted">QSL via {s.QSL_VIA}</div>}
-          {s.QRZ_LOTW === "1" && <div className="muted small">Uses LoTW</div>}
         </div>
       ) : result.entity ? (
         <div className="station">
@@ -66,6 +68,7 @@ export default function LookupPanel({ logId, result, entry, refreshKey, slot, on
       ) : (
         <div className="muted">{result.error ? `Lookup: ${result.error}` : "No station details (lookup is off or the call wasn't found)."}</div>
       )}
+      {qsl && <div className="qsl-route" title={qsl}>QSL: {qsl}</div>}
       {note && <div className="lookup-note" title={note}>Note: {note.trim().replace(/\s*\n\s*/g, " / ")}</div>}
       <div className="flags">
         {flags.map((f) => (

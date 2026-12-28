@@ -15,6 +15,7 @@ The pane shows what is on the air now and what starts in the next two months. DX
 | **Call** | The DXpedition's call. |
 | **When** | **Now** while it is on the air, **Soon** before it starts, with the dates (UTC). |
 | **New for you** | **New DXCC** if you have never worked the entity. If you have, the bands you haven't worked it on (**Bands**) and the modes you haven't (**Modes**: CW, Phone or Digital). **?** when QRZero can't tell, for example before the country file is loaded or before your log is read. |
+| **This operation** | How many band and mode slots you have with this call during this operation, and how many it is on now that you don't have (**new on now**). |
 | **Last spot** | The most recent cluster spot of that call: frequency, mode and time (UTC). |
 
 Ones that would be new are in bold, and ones that are on the air now come first. Tick **Needed only** to hide the rest.
@@ -22,6 +23,20 @@ Ones that would be new are in bold, and ones that are on the air now come first.
 Bands and modes are judged on your active log, per entity, the way DXCC counts them: an entity worked on 20m CW still needs 17m, and still needs Phone and Digital.
 
 To make a column wider or narrower, drag the right edge of its heading; double-click that edge to give the column its normal width back. Widths are remembered on this computer.
+
+## Scorecard: bands and modes for one operation
+
+A **\*2** after a call means it is on now on two band and mode slots you haven't worked.
+
+Click a row, or the small arrow before the call, to open its scorecard: a grid of bands against CW, Phone and Digital. Click the arrow again to close it.
+
+- **W**: you have worked this operation on that band and mode.
+- **\***: it was spotted there in the last 30 minutes and you haven't worked it.
+- A shaded square is one it is being spotted on now, worked or not. Click it to fill in the call, or double-click to tune there.
+
+This counts contacts with the DXpedition itself, not with the country, so a slot you already have for the entity still shows as open until you work this call there. Only QSOs in your active log from the operation's dates count (with a day to spare at each end), so an earlier use of the same call doesn't. An entry you added without dates counts every QSO with the call. Portable forms count. If the calendar gives only a prefix, such as TF, any call with that prefix counts.
+
+Spots are the ones received while QRZero has been running.
 
 ## Click to fill in, double-click to tune
 

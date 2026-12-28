@@ -11,7 +11,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["io-util"] }
 tracing.workspace = true
-quick-xml = "0.38"
+quick-xml = "0.41"
 futures-util = "0.3"
 tokio-tungstenite = "0.27"
 serialport = { version = "4", default-features = false }

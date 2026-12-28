@@ -6,13 +6,13 @@ QRZero keeps your log in one SQLite file, stays quick with hundreds of thousands
 
 ![QRZero main window](docs/screenshots/main-window.png)
 
-*Every screenshot in this file uses a made-up demo log for the placeholder call N0CALL. The country list, spots, contest calendar, decodes and confirmations are sample data.*
+*Screenshots are in dark mode (light is there too) and use a made-up demo log for the placeholder call N0CALL. Spots, decodes, calendars, park and PSK Reporter lists and confirmations are sample data.*
 
 **Contents:** [Install](#install) · [First run](#first-run) · [Logging](#logging-qsos) · [Radios and rotator](#radios-and-rotator) · [WSJT-X, JTDX and N1MM](#wsjt-x-jtdx-and-n1mm) · [DX cluster and band map](#dx-cluster-band-map-and-watch-list) · [Awards](#awards) · [Alerts on your phone](#alerts-on-your-phone) · [QSL and online services](#qsl-and-online-services) · [Statistics](#statistics) · [ADIF](#adif-import-and-export) · [UDP connections](#udp-connections-and-startup-programs) · [Layout](#arranging-the-window) · [Settings, shortcuts and backups](#settings-keyboard-shortcuts-and-backups) · [Browser mode](#using-a-browser) · [Build from source](#building-from-source) · [Status](#status)
 
 ## Why QRZero
 
-- **Speed.** The log grid only loads the rows on screen, searches are indexed, and the interactive queries are checked against a 200,000-QSO log in the test suite. The design goal was a logger that never makes you wait mid-QSO.
+- **Speed.** The log grid only loads the rows on screen, searches are indexed, and the interactive queries are checked against a 200,000-QSO log in the test suite. Awards and other whole-log work run on their own connection, so they never hold up logging. The design goal was a logger that never makes you wait mid-QSO.
 - **Every mode is equal.** CW, phone and digital get the same treatment everywhere: entry defaults, awards, band map, spot colours.
 - **Nothing is lost.** Every ADIF field of every QSO is stored, including fields other programs add for themselves, and comes back out on a full export. The log is one file with daily automatic backups.
 - **Made for DX chasers and CW operators.** A **Needed now** list with sound and popup alerts, split-aware spots, club numbers on CW QSOs, SKCC, CWops, NAQCC and FISTS awards with CWT medals, and bulk paper-QSL mailings with label printing. Every mode is still treated equally.
@@ -24,7 +24,7 @@ QRZero keeps your log in one SQLite file, stays quick with hundreds of thousands
 - **Logging.** One-key entry with QRZ.com and HamQTH lookups, customisable entry fields per mode, worked-before list (simple, or with a summary line), duplicate warnings, a Station pane that says what a contact is worth for every award, notes per callsign, a map with grey line and beam headings, DXCC slot grids for the entity you are working, and a fast log grid with a full QSO editor and bulk editing.
 - **Radios.** Hamlib, TCI, Kenwood/Elecraft/Flex, Yaesu and Icom CI-V control with split, several radios at once (SO2R, Flex slices) and rotator control.
 - **Digital and contest programs.** WSJT-X, JTDX and N1MM Logger+ over UDP, with an FTx monitor that flags every decode against your log.
-- **Chasing DX.** DX cluster with filters, a **Needed now** list ranked by Club Log's Most Wanted list with sound and popup alerts (also as phone notifications through ntfy), a **Spotted me** list, an optional **POTA spots** pane for activators on the air, an optional **PSK Reporter** pane that shows live who hears the stations you are after and tunes to them with a click, band map, watch list, DXpedition calendar, contest calendar, propagation and a band forecast.
+- **Chasing DX.** DX cluster with filters, a **Needed now** list ranked by Club Log's Most Wanted list with sound and popup alerts (also as phone notifications through ntfy), optional **band opening** alerts when stations near you start hearing a chosen part of the world, a **Spotted me** list, an optional **POTA spots** pane for activators on the air, an optional **PSK Reporter** pane that shows live who hears the stations you are after and tunes to them with a click, band map, watch list, DXpedition calendar, contest calendar, propagation and a band forecast.
 - **Awards.** DXCC (with Challenge, 5BDXCC, Honor Roll and optional verified credit), WAS (5BWAS, Triple Play), WAZ (5BWAZ), WPX, WAC, ITU zones, VUCC, IOTA, US counties, the CQ DX Marathon, and SKCC, CWops, NAQCC and FISTS with CWT medals. 60 m is tracked like any other band.
 - **QSLs.** LoTW, QRZ Logbook, Club Log and eQSL uploads and confirmation downloads, plus a paper-card queue with label printing for bureau and direct mailings.
 - **Your data.** ADIF import and export with every field kept, several logs and callsigns, archived callsigns, locations and equipment shared between logs, daily backups, and a **Statistics** summary.
@@ -87,7 +87,7 @@ Type the call, press <kbd>Tab</kbd> or <kbd>Space</kbd>, and QRZero looks it up 
 - **Rig, antenna and amplifier** are chosen per location. Give each antenna its bands and the **Ant** box can pick the right one for the band automatically. Each QSO records `MY_RIG`, `MY_ANTENNA` and power.
 - **Spot a station you worked.** The **Spot…** button in the entry panel, or **Spot … to the cluster…** in the log's right-click menu, shows the exact line that will go to the cluster, with the frequency and a comment you can edit, and sends nothing until you click **Send spot**. Only QSOs from the last 10 minutes can be spotted (changeable in **Settings → DX cluster**), so an old contact is never spotted by mistake. A QSO logged in split is spotted on the frequency you listened on.
 
-  ![Spot dialog](docs/screenshots/spot-dialog.png)
+  <img src="docs/screenshots/spot-dialog.png" alt="Spot dialog" width="540">
 - **Locations, callsigns and logs.** Several logs, several station callsigns per log, and any number of operating locations (home, a holiday QTH, a park) whose details go into each QSO as the ADIF `MY_…` fields. Locations and equipment are shared by every log, and a callsign you no longer hold can be **archived**: it drops out of the pickers and automatic uploads, while its QSOs, awards and confirmations stay.
 
 ### Worked before, the Station pane and notes
@@ -101,7 +101,7 @@ As soon as you type a call, the side panes tell you what you need to know.
 
 A call that would be new for you says so plainly:
 
-![New DXCC](docs/screenshots/station-new-dxcc.png)
+<img src="docs/screenshots/station-new-dxcc.png" alt="New DXCC" width="378">
 
 **Club memberships** (CWops, SKCC, NAQCC, FISTS, 10-10 and any you add) sit in the **MyClubs** pane with your own numbers, one click to copy.
 
@@ -111,7 +111,7 @@ A call that would be new for you says so plainly:
 
 ### The map
 
-The **Map** shows your location, the other station and the short path (solid) and long path (dashed), with beam headings and distances in kilometres or miles. **Flat** is a world map; **Azimuthal** is centred on you so straight lines are true beam headings. The **Greyline** shading shows the night side, with the grey line at its edge, and the line under the map gives sunrise and sunset at both ends and the times today when the grey line covers both. With a rotator connected, a line shows where the beam points and **Turn SP** / **LP** buttons turn it.
+The **Map** shows your location, the other station and the short path (solid) and long path (dashed), with beam headings and distances in kilometres or miles. **Flat** is a world map; **Azimuthal** is centred on you so straight lines are true beam headings. The **Greyline** shading shows the night side, with the grey line at its edge, and the line under the map gives sunrise and sunset at both ends and the times today when the grey line covers both. With a rotator connected, a line shows where the beam points and **Turn SP** / **LP** buttons turn it and **Stop** halts the antenna.
 
 ![Map](docs/screenshots/map.png)
 
@@ -121,9 +121,11 @@ The log grid stays fast at any size. Search by call (with `*` wildcards), narrow
 
 ![Log grid right-click menu](docs/screenshots/log-menu.png)
 
-The right-click menu acts on the selected rows: edit, fill from QRZ, view on QRZ.com, spot to the cluster, send through your UDP connections, mark OQRS and card status, queue a card or answer one that arrived, export and delete. Double-click a QSO to edit it in its own window, grouped as Contact, Their location, My station, QSL (a table for LoTW, card, eQSL, QRZ and Club Log) and Other fields. **All ADIF fields** at the bottom edits everything stored with the QSO. To set the same optional field on many QSOs at once (a contest ID, a comment, a POTA reference), select them and choose **Bulk edit**.
+<kbd>Shift</kbd>+click selects the whole range, including rows you haven't scrolled to, and the toolbar gathers what you can do with a selection into one **N selected…** menu.
 
-![QSO editor](docs/screenshots/qso-editor.png)
+The right-click menu acts on the selected rows: edit, fill from QRZ, view on QRZ.com, spot to the cluster, send through your UDP connections, mark OQRS and card status, queue a card or answer one that arrived, export and delete. Double-click a QSO to edit it in its own window, grouped as Contact, Their location, My station, QSL (a table for LoTW, card, eQSL, QRZ and Club Log) and Other fields. **All ADIF fields** at the bottom edits everything stored with the QSO. To set the same optional field on many QSOs at once (a contest ID, a comment, a POTA reference), select them and choose **Bulk edit**, which can also move QSOs to another log.
+
+<img src="docs/screenshots/qso-editor.png" alt="QSO editor" width="640">
 
 ## Radios and rotator
 
@@ -139,14 +141,14 @@ QRZero reads frequency, mode, split and PTT from your radios and can tune them. 
 
 ![Equipment settings](docs/screenshots/settings-equipment.png)
 
-- **Follow a radio.** Pick it in the QSO panel and the frequency, band and mode follow your tuning. Typing a frequency or changing the mode tunes the radio, and clicking a decode, spot or DXpedition tunes it too.
-- **Split.** When a radio is in split, the header shows RX and TX frequencies, the entry form has **TX MHz** and **RX MHz** boxes, and both are logged. Clicking a cluster or band map spot whose comment says `UP 5`, `DN 2` or `QSX 14.205` tunes the radio and sets split to match.
+- **Follow a radio.** Pick it in the QSO panel and the frequency, band and mode follow your tuning. Typing a frequency or changing the mode tunes the radio, and so does double-clicking a spot or DXpedition.
+- **Split.** When a radio is in split, the header shows RX and TX frequencies, the entry form has **TX MHz** and **RX MHz** boxes, and both are logged. Double-clicking a cluster or band map spot whose comment says `UP 5`, `DN 2` or `QSX 14.205` tunes the radio and sets split to match.
 - **Several radios (SO2R, Flex slices).** A small button next to the VFO readout lists every radio; <kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>Alt</kbd>+<kbd>2</kbd> and <kbd>`</kbd> switch between them. The readout turns red while a radio transmits.
 - **Rotators.** QRZero talks to a rotator directly over Hamlib `rotctld` (TCP), Yaesu GS-232 (serial or TCP, which covers controllers such as the WRC) or through PstRotatorAz (UDP). It can also take bearings from N1MM and pass them to the rotator you set up.
 
-The **Rotator** pane is a compass dial: click it to turn, use the **Short path** and **Long path** buttons for the station in the entry form, type a bearing, or use your own presets (EU, JA and so on). Tick **Map** to put an azimuthal map behind the dial.
+The **Rotator** pane is a compass dial: click it to turn, use the **Short path** and **Long path** buttons for the station in the entry form, type a bearing, press **Stop** (or a key of your choice) to halt the antenna, or use your own presets (EU, JA and so on). Tick **Map** to put an azimuthal map behind the dial.
 
-![Rotator pane](docs/screenshots/rotator.png)
+<img src="docs/screenshots/rotator.png" alt="Rotator pane" width="383">
 
 ## WSJT-X, JTDX and N1MM
 
@@ -173,13 +175,13 @@ The **FTx monitor** collects the decodes from every running WSJT-X and JTDX in o
 
 ![Call boxes](docs/screenshots/ftx-callboxes.png)
 
-![FTx alerts and filters](docs/screenshots/ftx-alerts.png)
+<img src="docs/screenshots/ftx-alerts.png" alt="FTx alerts and filters" width="540">
 
 ## DX cluster, band map and watch list
 
 ### Cluster
 
-Add nodes under **Settings → DX cluster**; QRZero connects to the first and moves down the list if a node drops. Spots are flagged against your log the same way as FTx decodes, coloured by mode (blue CW, green digital, orange phone), and a new spot of the same station replaces the old one. Filter by band, mode group, age, **Needed only** and **Hide worked**, and use **Origin and country…** to hide spots you could never work (spotter on another continent, same-country spots, your own country). Click a spot to fill in the entry form and tune the radio. A **Console** lets you type commands to the node. To tell the cluster you worked someone, see [Spot a station you worked](#logging-qsos).
+Add nodes under **Settings → DX cluster**; QRZero connects to the first and moves down the list if a node drops. Spots are flagged against your log the same way as FTx decodes, coloured by mode (blue CW, green digital, orange phone), and a new spot of the same station replaces the old one. Filter by band, mode group, age, **Needed only** and **Hide worked**, and use **Origin and country…** to hide spots you could never work (spotter on another continent, same-country spots, your own country). **Spotted from** can keep only spots heard on your continent or within a set distance. These origin and country choices also apply to Needed now, the band map and the sound and popup alerts. Click a spot to fill in the entry form; double-click to tune the radio too. A **Console** lets you type commands to the node. To tell the cluster you worked someone, see [Spot a station you worked](#logging-qsos).
 
 ![Cluster](docs/screenshots/cluster.png)
 
@@ -191,7 +193,7 @@ The **Spotted me** pane lists the cluster spots of your own callsigns (portable 
 
 ### Needed now
 
-The **Needed now** pane lists only the spots on the air that would be new for your log, best first: a **new entity**, then a **new band** for an entity you have worked, then a **new mode**. Within each group the most wanted entity comes first: a **Wanted** column shows the entity's rank on Club Log's public Most Wanted list (fetched at most once a day, no Club Log login needed). It uses the same flags as the Cluster pane, lists each call, band and mode once however many people spot it, ranks CW, phone and digital together and drops spots after the time you choose (30 minutes to start with). Click a spot to fill in the QSO panel and tune the radio.
+The **Needed now** pane lists only the spots on the air that would be new for your log, best first: a **new entity**, then a **new band** for an entity you have worked, then a **new mode**. Within each group the most wanted entity comes first: a **Wanted** column shows the entity's rank on Club Log's public Most Wanted list (fetched at most once a day, no Club Log login needed). It uses the same flags as the Cluster pane, lists each call, band and mode once however many people spot it, ranks CW, phone and digital together, leaves beacons out and drops spots after the time you choose (30 minutes to start with). Click a spot to fill in the QSO panel; double-click to tune the radio too. **Spot flags** (Settings → Awards) can also count the current DX Marathon.
 
 ![Needed now](docs/screenshots/needed-now.png)
 
@@ -201,9 +203,21 @@ The **Needed now** pane lists only the spots on the air that would be new for yo
 
 ### Band map
 
-The **Band map** shows one band as a frequency scale with cluster spots and your FT8/FT4 decodes beside it, follows the radio, zooms, and shows a US or IARU Region 1 band plan strip. Spots never overlap; click one to fill in the form and tune.
+The **Band map** shows one band as a frequency scale with cluster spots and your FT8/FT4 decodes beside it, follows the radio, zooms, and shows a US or IARU Region 1 band plan strip. Spots never overlap; click one to fill in the form, or double-click to tune. A **POTA** tick box adds park activators to the map.
 
 ![Band map](docs/screenshots/band-map.png)
+
+### POTA spots
+
+The **POTA spots** pane lists the Parks on the Air activators on the air now, from pota.app, with the park, location and country, and flags the ones that are new for your log. You choose what counts as **worked**: today at this park, this park ever (for chasing unique parks), or this call on this band. Click a row to fill in the QSO panel, park reference included. It reads the list only while the pane is showing.
+
+![POTA spots](docs/screenshots/pota-spots.png)
+
+### PSK Reporter
+
+The **PSK Reporter** pane shows, live, who is hearing the stations you are after: up to 20 calls, such as a DXpedition, a friend portable or your own. Each row is a station on a band and mode with its frequency, best report, how many stations heard it and new-for-you flags. One click tunes the radio (or all your radios at once). The feed is off until you tick **Feed on**.
+
+![PSK Reporter](docs/screenshots/psk-reporter.png)
 
 ### Watch list
 
@@ -213,7 +227,7 @@ Tell QRZero which stations you are chasing (a call, a prefix such as `VP8`, or a
 
 ### DXpeditions
 
-The **DXpeditions** pane reads NG3K's calendar and lists what is on the air now or starting soon, marking what would be new for you (a new DXCC, or the bands and modes you still need for an entity you have worked). A cluster spot of a needed one raises the same alert as the watch list, and clicking a row tunes to its last spot. You can add your own entries for ones the calendar lacks.
+The **DXpeditions** pane reads NG3K's calendar and lists what is on the air now or starting soon, marking what would be new for you (a new DXCC, or the bands and modes you still need for an entity you have worked). A cluster spot of a needed one raises the same alert as the watch list, and double-clicking a row tunes to its last spot. Each one opens into a band and mode scorecard showing where you have worked that operation and where it is on the air right now. You can add your own entries for ones the calendar lacks.
 
 ![DXpeditions](docs/screenshots/dxpeditions.png)
 
@@ -229,7 +243,7 @@ The **Propagation** pane shows solar flux, sunspots, A and K index, X-ray, solar
 
 Once you type a call or pick an entity, the pane ends with a **Band forecast**: bands from 160 m to 10 m against the 24 hours of today in UTC, green where the band is likely open between you and the other station and amber where it is marginal, with the current hour outlined. It is a rough estimate worked out on your own computer from the solar flux, the K index, the sun's height along the path and the date, with nothing extra to download. It is a guide to when to look, not a replacement for a prediction program, and it does not know about sporadic E.
 
-![Propagation](docs/screenshots/propagation.png)
+<img src="docs/screenshots/propagation.png" alt="Propagation" width="383">
 
 ## Awards
 
@@ -237,7 +251,7 @@ The **Awards** pane tracks **DXCC**, **WAS**, **WAZ**, **WPX**, **WAC**, **ITU z
 
 ![Awards](docs/screenshots/awards.png)
 
-The **Marathon** button counts the countries and CQ zones worked in one calendar year, for all modes together, for CW, Phone or Digital alone, or for the Classic overlay (CW and SSB). Deleted entities that come in with an imported log are counted and marked.
+The **Marathon** button counts the countries and CQ zones worked in one calendar year, for all modes together, for CW, Phone or Digital alone, or for the Classic overlay (CW and SSB). Deleted entities that come in with an imported log are counted and marked. For the current year it also shows how far ahead or behind you are on the same date last year, and a spot the Marathon needs is marked on the band map.
 
 ![DX Marathon](docs/screenshots/awards-marathon.png)
 
@@ -261,7 +275,9 @@ The **SKCC**, **CWops**, **NAQCC** and **FISTS** buttons count from the club num
 
 ## Alerts on your phone
 
-QRZero can send its alerts to your phone or another computer through **ntfy**, a free push service with no account needed: a needed station on the cluster, a watch list hit or a DXpedition you still need. Turn it on in **Settings → Alerts**, subscribe to the topic QRZero makes up in the ntfy app, and click **Send test**. Alerts go out only while QRZero is running and connected to the cluster.
+QRZero can send its alerts to your phone or another computer through **ntfy**, a free push service with no account needed: a needed station on the cluster, a watch list hit or a DXpedition you still need. Turn it on in **Settings → Alerts**, subscribe to the topic QRZero makes up in the ntfy app, and click **Send test**. Alerts go out only while QRZero is running, and cluster alerts need the cluster connected.
+
+The same page has **band opening alerts**: pick a band and a continent or country, and QRZero tells you when receivers near your grid square start hearing stations from there, using PSK Reporter's live feed. It pops up, sounds or goes to your phone, and is off until you turn it on.
 
 ![Alerts settings](docs/screenshots/settings-alerts.png)
 
@@ -276,7 +292,8 @@ There is one page per service, with its own login or API key and its own upload 
 ![QSL services](docs/screenshots/qsl-online.png)
 
 - **LoTW.** Signs and uploads through your installed TQSL when you click the button, either everything waiting or a date range (for example when moving from another logger), and downloads confirmations, filling in the other station's state, zones, grid and county where yours are blank. Tick **Download confirmations automatically** and set how often (once a day to start with) to have confirmations fetched in the background.
-- **QRZ Logbook, Club Log and eQSL.** Each has its own **Upload new QSOs automatically** tick and **Wait (min)** (2 minutes to start with): a new or edited QSO goes up that long after the last change, with a 15-minute sweep behind it for imports and retries. Uploads are per callsign, and edited QSOs are sent again. eQSL confirmations can be downloaded on demand or once a day. QRZ Logbook confirmations (including the ones QRZ has from LoTW) and Club Log matches can be downloaded on demand too.
+- **QRZ Logbook, Club Log and eQSL.** Each has its own **Upload new QSOs automatically** tick and **Wait (min)** (2 minutes to start with): a new or edited QSO goes up that long after the last change, with a 15-minute sweep behind it for imports and retries. Uploads are per callsign, and edited QSOs are sent again. eQSL confirmations can be downloaded on demand or once a day. QRZ Logbook confirmations (including the ones QRZ has from LoTW) and Club Log matches can be downloaded on demand too. Club Log's **Send new LoTW confirmations** passes on the QSOs LoTW has confirmed since last time.
+- **Corrections go up again.** Change the call, date, time, band, mode, frequency, station callsign or sent report of a QSO already sent to LoTW or eQSL and it is queued to be sent again.
 - **Upload a date range by hand.** Every service has an **Upload by date range** panel: pick the dates (or **Everything not yet sent**), **Show QSOs** to see exactly what would go, tick any you want out and **Remove from queue**, then upload.
 - **New confirmations.** After a LoTW or eQSL download, a **New toward your awards** list shows what the confirmations counted for the first time: a new entity, state, zone or prefix, and the new bands and modes it filled. It follows your award settings and the confirmation sources you tick in the Awards pane.
 
@@ -292,18 +309,24 @@ The QSO editor shows LoTW, card, eQSL, QRZ and Club Log together with a one-line
 
 Paper cards go through one **Queue**. In the Log tab, select QSOs and use **Paper QSL…** (or right-click) to **queue a card to send**, or to mark a **card received, queue a reply** (their card arrived, so a card back goes in the queue). Only QSOs marked queued are in the queue.
 
-The **Queue** tab shows each queued card with the station's contact information (name, address, QSL manager, email, grid, zones, cards sent so far) and every field of that QSO. Tick the ones to print and pick the labels: Avery 5160/L7160 or 5163/L7163, or Brother QL-700 labels sent straight to the printer with no print dialog (or saved as PNG images) for the confirmation block on the back of a card. The default is a 50 mm by 4 inch DK-22223 label that reads "CONFIRMING QSO WITH", the call in large type, then date, UTC, MHz, mode and RST for up to four QSOs, newest first, with an optional bottom line for your power or rig. **Group by Bureau** sorts the queue into one pile per country for your outgoing bureau. Then mark the cards **Sent via bureau** or **Sent direct** and they leave the queue.
+The **Queue** tab shows each queued card with the station's contact information (name, address, QSL manager, email, grid, zones, cards sent so far) and every field of that QSO. Tick the ones to print and pick the labels: Avery 5160/L7160 or 5163/L7163, or Brother QL-700 labels sent straight to the printer with no print dialog (or saved as PNG images) for the confirmation block on the back of a card. The default is a 50 mm by 4 inch DK-22223 label that reads "CONFIRMING QSO WITH", the call in large type, then date, UTC, MHz, mode and RST for up to four QSOs, newest first, with an optional bottom line for your power or rig. **Group by Bureau** sorts the queue into one pile per country for your outgoing bureau. A **Mail to** box shows the address for the card you are looking at, from your log or your callsign lookup, ready to copy. Then mark the cards **Sent direct** or **Sent via bureau** and they leave the queue.
+
+![Paper QSL queue](docs/screenshots/qsl-paper.png)
 
 ## Statistics
 
 **Statistics…** in the ☰ menu opens a plain-text summary of the log, counted when the window opens or a filter changes (about half a second on 200,000 QSOs) with nothing running in the background. Filter by year or date range, band and mode (CW, Phone, Digital). It shows totals, busiest day and longest streak, DXCC progress by year (new entities and running total), QSOs by band, mode and continent, confirmation rates for LoTW, paper, QRZ, Club Log and eQSL, and your ten most worked entities and callsigns. The **Map** tab plots every place you have worked. **Copy summary** puts the text on the clipboard.
 
+| | |
+| --- | --- |
+| ![Statistics summary](docs/screenshots/statistics.png) | ![Map of places worked](docs/screenshots/statistics-map.png) |
+
 ## ADIF import and export
 
 QRZero reads and writes ADIF `.adi` files, including older Windows-1252 files with accents.
 
-- **Import** links the QSOs to one of your locations, can fill in or replace the location's `MY_…` fields, skips duplicates (same call, band and mode within a minute) and can add unknown station callsigns to your list. Every field in the file is kept.
-- **Export** the selected QSOs, what the grid shows now, or anything matching filters (date range, bands, modes, callsigns, locations, even one ADIF field value). **Standard** writes the fields other loggers and QSL services use; **Full** writes everything stored, for backups or a move to another QRZero install.
+- **Import** links the QSOs to one of your locations, can fill in or replace the location's `MY_…` fields, skips duplicates (same call, band and mode within a minute), backs up the log first unless you untick it, and can add unknown station callsigns to your list. Every field in the file is kept.
+- **Export** the whole log, the selected QSOs, what the grid shows now, or anything matching filters (date range, bands, modes, callsigns, locations, even one ADIF field value). **Standard** writes the fields other loggers and QSL services use; **Full** writes everything stored, for backups or a move to another QRZero install. Pick the folder it is saved in with **Browse…**.
 
 | | |
 | --- | --- |
@@ -325,9 +348,7 @@ For everything QRZero does not know by name (an antenna switch, a band decoder, 
 
 Everything is a pane: New QSO, Station, Worked before, DXCC slots, Map, Log, FTx monitor, Cluster, Needed now, Awards, Band map, Watch list, DXpeditions, Contests, Propagation, Rotator, Spotted me, POTA spots, PSK Reporter, Notes and MyClubs. Some start as tabs behind others (Needed now beside Cluster, Contests beside DXpeditions); open or hide any of them from the **Layout** menu. Drag a tab to dock a pane beside another or stack it as a tab, drag the bars to resize, hide panes you don't use, and pop any pane except New QSO and the Log out to its own window for a second screen (in the desktop app a pop-out can be kept **Always on top**). Save arrangements by name (a laptop layout, a two-screen shack layout, an FT8 evening) and switch between them; **Lock panes** stops accidents. Layouts live in the log database, so they survive restarts and come back with a restored backup.
 
-| | |
-| --- | --- |
-| ![Layout menu](docs/screenshots/layout-menu.png) | ![Dark mode](docs/screenshots/main-window-dark.png) |
+<img src="docs/screenshots/layout-menu.png" alt="Layout menu" width="370">
 
 The main window and every pop-out reopen at the size and place you left them, maximized if that is how you closed them. In the desktop app QRZero draws its own title bar; untick **Frameless windows** in **Settings → General** to get the system frame back. Colours can follow Windows or be always light or dark, and text size runs from 11 to 18 px.
 
@@ -344,7 +365,7 @@ The main window and every pop-out reopen at the size and place you left them, ma
 - **Keyboard.** Every key QRZero responds to is listed and can be changed: click the key button and press the new combination. A key already used is refused (and the message says by what), a bare letter or digit is refused because it would fire while you type a callsign, and **Print the list…** makes a one-page sheet of every key to keep by the radio. Your choices are stored in the log database and come back with a restored backup.
 
   ![Keyboard settings](docs/screenshots/settings-keyboard.png)
-- **Backups.** QRZero backs up the log file once a day when it starts, keeps the newest ten automatic copies, makes a manual one on demand, and restores from any listed backup or file after checking it first. A *before restore* copy is saved so a wrong restore can be undone. Copy the backups folder to another drive now and then.
+- **Backups.** QRZero backs up the log file once a day when it starts, keeps the newest ten automatic copies, backs up again before an ADIF import, makes a manual one on demand, and restores from any listed backup or file after checking it first. A *before restore* copy is saved so a wrong restore can be undone, and a damaged log can still be restored over (its files are kept aside). The backups folder can be moved to another drive or a synced folder.
 - **Country file.** DXCC entities come from AD1C's `cty.csv`, downloaded on first start and every two weeks; it can also be loaded from a file if your PC cannot reach the site.
 
 ![Backups](docs/screenshots/settings-backups.png)
@@ -361,7 +382,7 @@ It prints a link that includes a session token; open it. The token keeps other p
 
 ## Help
 
-The full user guide is in [docs/user](docs/user/01-getting-started.md) and is built into the app under ☰ → **Help** (<kbd>F1</kbd>). It opens on a **Getting started** page that takes you from install to a first QSO, a connected radio, your logging programs and your QSLs, and a search box at the top finds any word on any page and jumps to it. Its chapters:
+The full user guide is in [docs/user](docs/user/01-getting-started.md) and is built into the app under ☰ → **Help** (<kbd>F1</kbd>). It opens on a **Getting started** page that takes you from install to a first QSO, a connected radio, your logging programs and your QSLs, and a search box at the top finds any word on any page and jumps to it. If something goes wrong, start with [Troubleshooting](docs/user/22-troubleshooting.md); **About QRZero** in the ☰ menu links to the problem report and suggestion forms. Its chapters:
 
 **Start**: [Getting started](docs/user/01-getting-started.md), [Using QRZero in a browser](docs/user/12-browser.md), [Troubleshooting](docs/user/22-troubleshooting.md), [Getting help](docs/user/23-getting-help.md)
 
@@ -369,7 +390,7 @@ The full user guide is in [docs/user](docs/user/01-getting-started.md) and is bu
 
 **Radios and programs**: [Radios, split and rotator](docs/user/07-radios.md), [FTx monitor, WSJT-X and N1MM](docs/user/08-ftx-monitor.md), [UDP connections and startup programs](docs/user/16-udp-and-startup.md)
 
-**Spots and band map**: [DX cluster](docs/user/09-cluster.md), [Band map](docs/user/13-band-map.md), [POTA spots](docs/user/21-pota.md), [PSK Reporter](docs/user/24-psk-reporter.md), [Watch list](docs/user/14-watch-list.md), [DXpeditions](docs/user/17-dxpeditions.md), [Contests](docs/user/18-contests.md), [Propagation](docs/user/15-propagation.md), [Push alerts (ntfy)](docs/user/20-alerts.md)
+**Spots and band map**: [DX cluster](docs/user/09-cluster.md), [Band map](docs/user/13-band-map.md), [POTA spots](docs/user/21-pota.md), [PSK Reporter](docs/user/24-psk-reporter.md), [Watch list](docs/user/14-watch-list.md), [DXpeditions](docs/user/17-dxpeditions.md), [Contests](docs/user/18-contests.md), [Propagation](docs/user/15-propagation.md), [Band openings and push alerts](docs/user/20-alerts.md)
 
 **Awards and QSL**: [Awards](docs/user/11-awards.md), [Statistics](docs/user/19-statistics.md), [QSL](docs/user/10-qsl.md)
 
@@ -423,6 +444,8 @@ cargo test --release -p qrzero-core --test perf -- --ignored --nocapture   # 200
 cd ui && npm run e2e                                                       # browser end-to-end test
 ```
 
+The pictures in this file are retaken with `scripts/readme-screenshots.mjs`; its header says how.
+
 The UI talks to the server only over `/api` with an `x-qrzero-token` header, so the same UI runs in the desktop window and in a browser. CI runs the tests on Linux, Windows and macOS (Apple Silicon), the speed and browser checks on Linux, and attaches the Windows installer and the Mac `.dmg` to each run.
 
 ### Releases
@@ -431,7 +454,7 @@ Pushing a tag builds the Windows, macOS and Linux packages and attaches them to 
 
 ## Status
 
-QRZero 1.0 is the first full release. Windows gets the most testing. Real-station testing covers WSJT-X, N1MM Logger+, AetherSDR over TCI (CAT control), a WRC rotator controller over GS-232 (including turning from the map), QRZ.com, LoTW and Club Log (lookups, uploads and confirmations, including bulk upload), split spots, pop-out windows and window placement. The Mac build is built and tested in CI and has been run on an Apple Silicon Mac, but has had little everyday use. Hamlib, serial CAT, CI-V, eQSL, QL-700 label printing, the contest calendar and the NAQCC and FISTS award rules are built from the protocol documentation and checked against stand-ins in the test suite, so bug reports are welcome. Keep your own ADIF export and the automatic backups, as you would with any logbook.
+QRZero has had regular releases since 1.0. Windows gets the most testing. Real-station testing covers WSJT-X, N1MM Logger+, AetherSDR over TCI (CAT control), a WRC rotator controller over GS-232 (including turning from the map), QRZ.com, LoTW and Club Log (lookups, uploads and confirmations, including bulk upload), split spots, pop-out windows and window placement. The Mac build is built and tested in CI and has been run on an Apple Silicon Mac, but has had little everyday use. Hamlib, serial CAT, CI-V, eQSL, QL-700 label printing, the contest calendar and the NAQCC and FISTS award rules are built from the protocol documentation and checked against stand-ins in the test suite, so bug reports are welcome. Keep your own ADIF export and the automatic backups, as you would with any logbook.
 
 ## License
 

@@ -58,6 +58,28 @@ Each cell is V when a credited QSO falls in that cell; a cell with only plain co
 - Pick one of your callsigns to count only QSOs made with it. Most awards are issued to one callsign.
 - Click a row to see its QSOs in the log. Click the button above the log (for example **DXCC 291 ×**) to show everything again.
 
+## To confirm
+
+**To confirm**, beside the Marathon button, lists what you have worked for DXCC and never had confirmed: entities, and the modes and bands of entities you already have. It counts what DXCC accepts: LoTW, paper cards and credit already granted. eQSL, QRZ and Club Log matches don't count. 60 m and 70 cm are left out, since no DXCC award uses them. If you don't chase awards, untick **To confirm** in **Settings**, **Awards** to hide it.
+
+Entities that would add to your DXCC total come first, then those missing a mode (CW, Phone, Digital), then those missing only bands. Within each group, the more band and mode slots an entity would add the higher it is, and a band where you are short of 100 for 5BDXCC counts double. Use **Show** to list only one kind, and pick a callsign at the top to count only that call.
+
+Each line names one QSO to ask about and how:
+
+- **OQRS**: their QSL note mentions Club Log OQRS.
+- **Check details, or send a card**: they have uploaded to LoTW since your QSO, but it isn't confirmed in your log. Check the call, time, band and mode. If LoTW's website already shows it confirmed, your download missed it: mark the QSO in the QSO editor. When their QSL note names a card route or manager, it is given in place of "send a card".
+- **Card direct**, **Card via bureau** or **Card via** a manager: what their QSL note says.
+- **Look for OQRS on Club Log**: Club Log has matched the QSO, so their log is there. Not every station offers OQRS.
+- **Wait for LoTW**: they use LoTW but haven't uploaded since the QSO, or their note says LoTW.
+- **Upload to LoTW**: you haven't sent this QSO to LoTW yet.
+- **Not known**: nothing in your log says. Their QRZ.com page may.
+
+The QSL note is the QSO's **QSL via** field, which a callsign lookup fills in. It is free text written by the other station, and QRZero only picks out plain words like OQRS, direct or bureau, so read the note itself before you send money or a card.
+
+Click a line to see the newest few QSOs that could fill each missing slot, what has already been sent, and buttons to **Queue card** (it joins the card queue), **Mark OQRS** (after you have asked on Club Log), open their **QRZ.com** page or **Club Log** log search, and show them **In log**. The **Already asked** column names stations you have a card out to or queued for, or have requested by OQRS. Tick **Hide already asked** to leave out entities with nothing else to ask.
+
+QRZero can't tell who uses LoTW on its own. **Get LoTW user list** downloads ARRL's list of users and the date each last uploaded (a few MB). It is downloaded only when you click, so click **Update list** now and then.
+
 ## DX Marathon
 
 The **Marathon** button shows one calendar year of the CQ DX Marathon: the countries and CQ zones you have worked that year. Pick the year in the box at the top; it starts on the current one. The score is countries plus zones. No confirmations are needed. The mode box next to the year is **Mixed** to start with, which counts every mode; pick **CW**, **Phone** or **Digital** to count only QSOs in that mode group, for a single-mode entry, or **Classic** to count only CW and SSB (no FM, AM or digital voice), for the Classic overlay. Your choice is remembered.
@@ -72,7 +94,7 @@ G, M and 2E calls with no regional letter, such as G0ABC or M3QRS, count as Engl
 
 Countries are the DXCC entities plus the extra WAE ones the country file lists (Sicily, Shetland, the Vienna International Centre and so on). Apart from the UK calls above, a QSO's country comes from its call in the country file, unless its DXCC field names a different DXCC entity (one LoTW corrected, say). Zones come from the CQ zone field, or the country file when it is blank.
 
-The 40 zones are shown as a grid, worked ones shaded; hover over one to see the first QSO with it. Below is every country worked that year, newest first, with the first QSO and its date, and an x under CW, Phone or Digital for each mode group you have worked it on that year. A blank mode column is a country you still need on that mode. The zone tooltips list the modes too. Click a zone or country to see the QSOs with that call in the log. Pick one of your callsigns at the top to count only QSOs made with it.
+The 40 zones are shown as a grid, worked ones shaded; hover over one to see the first QSO with it. Below is every country worked that year, newest first, with the first QSO and its date, and an x under CW, Phone or Digital for each mode group you have worked it on that year. A blank mode column is a country you still need on that mode. The zone tooltips list the modes too. Click a zone or country to see the QSOs with that call in the log. Pick one of your callsigns at the top to count only QSOs made with it. While the current year is shown, a line under the score gives what you had by the same date (UTC) last year and how far ahead or behind you are, for the same mode and callsign choice.
 
 QRZero doesn't check the rest of the rules for your entry, such as your entry class, one station location and at most two callsigns; check those before you send in a score.
 
@@ -132,10 +154,10 @@ When none of that applies, it says *Nothing new for awards, all confirmed*. The 
 - The awards to chase: **DXCC**, **WAZ**, **WPX**, **WAC**, **ITU** and **IOTA**. These are the ones a spot can be placed in from its call, band and mode (IOTA only when the spot comment gives a reference like `OC-001`). DXCC is ticked to begin with.
 - **Flag a new band** and **Flag a new mode** (CW, Phone, Digital) for something you have already worked.
 - **Flag worked but not confirmed**: a slot you have worked but not had confirmed, as another chance at a confirmation. Tick which confirmations count.
-- **DX Marathon**: a country (DXCC or WAE) or CQ zone not yet worked this calendar year, on 160 m through 6 m and not from a /MM or /AM station. Switch it off when you aren't entering the Marathon. While it is on, QRZero keeps a small list of this year's countries and zones; off, it keeps nothing.
+- **DX Marathon**: a country (DXCC or WAE) or CQ zone not yet worked this calendar year, on spots and on FT8/FT4 decodes in the FTx monitor, on 160 m through 6 m and not from a /MM or /AM station. Switch it off when you aren't entering the Marathon. While it is on, QRZero keeps a small list of this year's countries and zones; off, it keeps nothing.
 - **Bands** and **Modes**: spots on other bands or modes are never flagged, for any of the above.
 
-Changes apply at once, to the spots already listed too. The QSO panel's award lines and the FTx monitor aren't affected.
+Changes apply at once, to the spots already listed too. The QSO panel's award lines aren't affected. Of these settings, the FTx monitor follows only **DX Marathon**, with its **Bands** and **Modes**; its other flags have their own settings (see **FTx monitor**).
 
 ## Where the data comes from
 

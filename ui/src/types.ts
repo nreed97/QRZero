@@ -113,6 +113,8 @@ export interface FtxDecode {
   freq_hz: number;
   entity: Entity | null;
   needed: Needed | null;
+  /** A DX Marathon country or zone not yet worked this year, while Marathon alerts are on. */
+  marathon?: Spot["marathon"];
   low_confidence: boolean;
   /** Short label of the instance it came from, e.g. "Slice A · WSJT-X". */
   source: string;
@@ -156,6 +158,8 @@ export interface FtxInstance {
   tx_df: number;
   /** The Tx watchdog has stopped transmitting. */
   tx_watchdog: boolean;
+  /** Seconds this program's decodes are off by, when that is enough to hurt (positive: late). */
+  clock_off: number | null;
   /** Seconds, 0 when not sent. */
   tr_period: number;
   sub_mode: string;
@@ -223,8 +227,13 @@ export interface Spot {
 /** One award cell a spot would fill: new, or worked but not confirmed. */
 export interface GoalHit { award: AwardKind; key: string; column: string; status: "new" | "worked" }
 /** Push alerts through ntfy. */
-export interface NtfyConfig { enabled: boolean; server: string; topic: string; needed: boolean; level: number; watch: boolean; priority: number; repeat_min: number }
+export interface NtfyConfig { enabled: boolean; server: string; topic: string; needed: boolean; level: number; watch: boolean; openings: boolean; priority: number; repeat_min: number }
 export interface NtfyView { config: NtfyConfig; has_token: boolean; status: { at: number | null; sent: number; error: string | null } }
+/** Band opening alerts: what to watch and how much it takes. */
+export interface OpeningRule { band: string; continent: string; prefix: string }
+export interface OpeningsConfig { enabled: boolean; rules: OpeningRule[]; grid: string; reach: number; stations: number; receivers: number; minutes: number; quiet_min: number; popup: boolean; sound: boolean; host: string; port: number }
+export interface Opening { at: number; band: string; area: string; stations: number; receivers: number; heard: { call: string; country: string; freq_hz: number; mode: string }[] }
+export interface OpeningsView { config: OpeningsConfig; state: string; connected: boolean; grid: string; reports_5min: number; rules: { band: string; area: string; stations: number; receivers: number; open: boolean }[]; recent: Opening[] }
 /** What cluster spots are flagged for. */
 export interface Goals { awards: AwardKind[]; new_bands: boolean; new_modes: boolean; unconfirmed: boolean; bands: string[]; modes: string[]; counts: { lotw: boolean; paper: boolean; eqsl: boolean }; marathon: boolean }
 
@@ -290,6 +299,23 @@ export interface AwardColumn { key: string; worked: number; confirmed: number; v
 /** WAS Triple Play: states confirmed through LoTW on each mode group since 2009, and on all three. */
 export interface TriplePlay { cw: number; phone: number; digital: number; all: number }
 /** The first QSO of a year with one DX Marathon country or zone. */
+export interface BestTime {
+  name: string;
+  lat: number;
+  lon: number;
+  /** Kilometres from home. */
+  distance: number | null;
+  /** How far around the country the QSOs counted reach, km; 0: the country alone. */
+  radius: number;
+  country_qsos: number;
+  qsos: number;
+  near: { name: string; qsos: number }[];
+  bands: { band: string; hours: { days: number; qsos: number; calls: string[] }[] }[];
+  /** Days on the air in each UTC hour. */
+  on_air: number[];
+  bets: { band: string; from: number; to: number; days: number }[];
+}
+
 export interface MarathonHit { key: string; name: string; call: string; date: string; id: number; cw: boolean; phone: boolean; digital: boolean }
 export interface Marathon { year: number; years: number[]; countries: MarathonHit[]; zones: MarathonHit[]; missing_zones: number[]; score: number }
 export interface AwardTable { award: AwardKind; columns: AwardColumn[]; rows: AwardRow[]; total: number; triple_play?: TriplePlay }
@@ -360,6 +386,7 @@ export interface WatchHit {
 }
 export interface DxpedNeed { unknown: boolean; new_dxcc: boolean; bands: string[]; modes: string[] }
 export interface DxpedSpot { call: string; freq_hz: number; band: string | null; mode: string; comment: string; grid: string | null; time: number }
+export interface DxpedSquare { band: string; group: "CW" | "PHONE" | "DIGITAL"; worked: boolean; spot: DxpedSpot | null }
 export interface DxpedItem {
   /** Only hand-added ones have an id. */
   id: number;
@@ -376,6 +403,7 @@ export interface DxpedItem {
   need: DxpedNeed;
   needed: boolean;
   spot: DxpedSpot | null;
+  slots: DxpedSquare[];
 }
 export interface DxpedList { items: DxpedItem[]; fetched_at: number | null; error: string | null; url: string }
 /** Club Log's Most Wanted: DXCC entity code to rank (1 is the most wanted). */
@@ -436,6 +464,14 @@ export interface LogStats {
   text: string;
   /** Places worked, biggest first: a 4-character grid square, or an entity's middle when the QSO has no grid. */
   points: { lat: number; lon: number; qsos: number; label: string }[];
+  active_days: number;
+  /** For the year picture: entities first worked in the period (oldest first), the farthest contacts and the user's own calls. */
+  new_entities: { name: string; call: string; time_on: number; confirmed: boolean; lat: number; lon: number }[];
+  best_dx: { call: string; name: string; km: number; time_on: number; band: string; mode: string; lat: number; lon: number; my_lat: number; my_lon: number }[];
+  station_calls: { name: string; qsos: number }[];
+  bands: { band: string; qsos: number; entities: number }[];
+  modes: { mode: string; group: string; qsos: number }[];
+  continents: { cont: string; qsos: number; entities: number }[];
   /** Years and bands with QSOs; they don't change with the filters. */
   years_available: number[];
   bands_available: string[];
@@ -505,4 +541,41 @@ export interface DirListing {
   default_dir: string;
   places: FolderPlace[];
   drives: FolderPlace[];
+}
+
+/** How to ask for a confirmation (`qrzero_core::chase::Route`). */
+export type ChaseRoute = "upload" | "oqrs" | "check" | "card" | "maybe_oqrs" | "unknown" | "wait" | "asked" | "no_qsl";
+
+export interface ChaseCandidate {
+  id: number;
+  call: string;
+  date: string;
+  band: string;
+  mode: string;
+  fills: string[];
+  ask: { route: ChaseRoute; how: string; why: string };
+  sent: string[];
+  matched: string[];
+  qsl_via: string;
+  card_sent: boolean;
+  oqrs: boolean;
+}
+
+export interface ChaseEntity {
+  dxcc: number;
+  name: string;
+  deleted: boolean;
+  new_entity: boolean;
+  modes: string[];
+  bands: string[];
+  candidates: ChaseCandidate[];
+}
+
+export interface ChaseList {
+  entities: ChaseEntity[];
+  new_entities: number;
+  mode_slots: number;
+  band_slots: number;
+  five_short: Record<string, number>;
+  lotw_users_date: string | null;
 }

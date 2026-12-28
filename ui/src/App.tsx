@@ -5,6 +5,7 @@ import WindowControls from "./components/WindowControls";
 import { barMouseDown } from "./frame";
 import VfoBar from "./components/VfoBar";
 import UpdateNotice from "./components/UpdateNotice";
+import ClockNotice from "./components/ClockNotice";
 import type { Equipment, Fields, Location, Log, LookupResult, Qso, QsoFilter, SlotPick, StationCallsign } from "./types";
 import { localClock, utcClock } from "./util";
 import { useDisplay } from "./display";
@@ -34,9 +35,10 @@ const BulkEditDialog = lazy(() => import("./components/BulkEditDialog"));
 const HelpView = lazy(() => import("./components/HelpView"));
 const AboutDialog = lazy(() => import("./components/AboutDialog"));
 const StatsDialog = lazy(() => import("./components/StatsDialog"));
+const BestTimeDialog = lazy(() => import("./components/BestTimeDialog"));
 const SetupWizard = lazy(() => import("./components/SetupWizard"));
 
-type Dialog = "import" | "export" | "bulk" | "settings" | "help" | "wizard" | "qsl" | "qslqueue" | "stats" | "about" | null;
+type Dialog = "import" | "export" | "bulk" | "settings" | "help" | "wizard" | "qsl" | "qslqueue" | "stats" | "besttime" | "about" | null;
 
 /** Where a pane goes back to when its window closes. */
 const HOME: Partial<Record<PaneId, [PaneId, Zone]>> = {
@@ -581,6 +583,7 @@ export default function App() {
         </label>
         <VfoBar radios={radios} radioKey={radioKey} onRadio={chooseRadio} />
         <span className="spacer" />
+        <ClockNotice />
         <UpdateNotice />
         {notice && <span className="notice" role="status">{notice}</span>}
         <span className="muted tb-count" title="QSOs in this log">{currentLog?.qso_count.toLocaleString() ?? 0} QSOs</span>
@@ -733,6 +736,15 @@ export default function App() {
         )}
         {(dialog === "qsl" || dialog === "qslqueue") && logId !== null && <QslDialog tab={dialog === "qsl" ? "online" : "queue"} logId={logId} callsigns={activeCalls} locations={locations} onClose={() => setDialog(null)} />}
         {dialog === "stats" && logId !== null && <StatsDialog logId={logId} onClose={() => setDialog(null)} />}
+        {dialog === "besttime" && logId !== null && (
+          <BestTimeDialog
+            logId={logId}
+            grid={location?.fields.MY_GRIDSQUARE ?? ""}
+            units={general.units}
+            dxcc={Number(paneEntry.fields.DXCC || dxStation?.DXCC || (paneCall && dxEntity?.dxcc) || 0)}
+            onClose={() => setDialog(null)}
+          />
+        )}
         {dialog === "help" && <HelpView onClose={() => setDialog(null)} />}
         {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}
       </Suspense>

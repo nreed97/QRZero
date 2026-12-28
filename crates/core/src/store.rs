@@ -844,6 +844,31 @@ impl Store {
         Ok(())
     }
 
+    /// Calls `f` with (call, band, mode, time_on) for the QSOs from `since` to before `until`
+    /// (Unix seconds; `None` is open-ended). For the DXpedition scorecards.
+    pub fn for_each_slot_qso(
+        &self,
+        log_id: i64,
+        since: Option<i64>,
+        until: Option<i64>,
+        mut f: impl FnMut(&str, &str, &str, i64),
+    ) -> Result<()> {
+        // With both ends the time index picks out the few weeks wanted. Open-ended means most
+        // of the log, which the small scan table reads much faster.
+        let sql = if since.is_some() && until.is_some() {
+            format!("SELECT call, band, {SHOWN_MODE}, time_on FROM qsos WHERE log_id = ?1 AND time_on >= ?2 AND time_on < ?3")
+        } else {
+            "SELECT call, band, mode, time_on FROM qso_scan WHERE log_id = ?1 AND time_on >= ?2 AND time_on < ?3".to_string()
+        };
+        let mut stmt = self.conn.prepare(&sql)?;
+        let mut rows = stmt.query(params![log_id, since.unwrap_or(i64::MIN), until.unwrap_or(i64::MAX)])?;
+        while let Some(r) = rows.next()? {
+            let (Some(band), Some(mode)) = (r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?) else { continue };
+            f(&r.get::<_, String>(0)?, &band, &mode, r.get(3)?);
+        }
+        Ok(())
+    }
+
     /// Calls `f` with the statistics facts of every QSO in the log, optionally only for some
     /// station callsigns. `resolve` supplies a DXCC entity for QSOs without one.
     pub fn for_each_stats_qso(
@@ -857,7 +882,7 @@ impl Store {
         let marks = vec!["?"; callsigns.len()].join(", ");
         let calls = if callsigns.is_empty() { String::new() } else { format!(" AND station_callsign IN ({marks})") };
         let band = if filter.band.is_some() { " AND band = ?" } else { "" };
-        let mut stmt = self.conn.prepare(&format!("SELECT call, time_on, dxcc, fields, band, {SHOWN_MODE} FROM qsos WHERE log_id = ?{calls}{band}"))?;
+        let mut stmt = self.conn.prepare(&format!("SELECT call, time_on, dxcc, fields, band, {SHOWN_MODE}, station_callsign FROM qsos WHERE log_id = ?{calls}{band}"))?;
         let mut args: Vec<Value> = vec![log_id.into()];
         args.extend(callsigns.iter().map(|c| Value::from(c.to_ascii_uppercase())));
         args.extend(filter.band.iter().map(|b| Value::from(b.clone())));
@@ -908,6 +933,7 @@ impl Store {
                 continue;
             }
             q.band = r.get::<_, Option<String>>(4)?.unwrap_or_default();
+            q.station_call = r.get::<_, Option<String>>(6)?.unwrap_or_default();
             let raw = r.get_ref(3)?.as_str().map_err(rusqlite::Error::from)?;
             let x: Facts = serde_json::from_str(raw)?;
             q.grid = x.GRIDSQUARE.as_deref().unwrap_or_default().to_string();
@@ -922,6 +948,54 @@ impl Store {
             q.clublog = yes(&x.APP_QRZERO_CLUBLOG_RCVD);
             q.eqsl_sent = yes(&x.EQSL_QSL_SENT);
             q.eqsl = yes(&x.EQSL_QSL_RCVD);
+            f(&q);
+        }
+        Ok(())
+    }
+
+    /// Calls `f` with the "best time to try" facts of every QSO in the log, optionally only for one
+    /// mode group ("CW", "PHONE" or "DIGITAL") or the months (1 to 12) given. `resolve` supplies a
+    /// DXCC entity for QSOs without one.
+    pub fn for_each_best_time_qso(
+        &self,
+        log_id: i64,
+        group: Option<&str>,
+        months: &[u32],
+        resolve: impl Fn(&str) -> Option<u32>,
+        mut f: impl FnMut(&crate::besttime::BestQso),
+    ) -> Result<()> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT call, time_on, dxcc, band, {SHOWN_MODE}, json_extract(fields, '$.GRIDSQUARE'), json_extract(fields, '$.MY_GRIDSQUARE')
+             FROM qsos WHERE log_id = ?"
+        ))?;
+        let mut rows = stmt.query([log_id])?;
+        let mut q = crate::besttime::BestQso::default();
+        // Text borrowed into the one QSO, so a big log doesn't allocate per row.
+        let put = |to: &mut String, r: &rusqlite::Row, i: usize| -> rusqlite::Result<()> {
+            to.clear();
+            if let rusqlite::types::ValueRef::Text(t) = r.get_ref(i)? {
+                to.push_str(&String::from_utf8_lossy(t));
+            }
+            Ok(())
+        };
+        let mut mode = String::new();
+        while let Some(r) = rows.next()? {
+            q.time_on = r.get(1)?;
+            if !months.is_empty() && !chrono::DateTime::from_timestamp(q.time_on, 0).is_some_and(|d| months.contains(&chrono::Datelike::month(&d))) {
+                continue;
+            }
+            if let Some(g) = group {
+                put(&mut mode, r, 4)?;
+                if crate::awards::mode_group(&mode) != Some(g) {
+                    continue;
+                }
+            }
+            put(&mut q.call, r, 0)?;
+            put(&mut q.band, r, 3)?;
+            put(&mut q.grid, r, 5)?;
+            put(&mut q.my_grid, r, 6)?;
+            let dxcc: Option<i64> = r.get(2)?;
+            q.dxcc = dxcc.and_then(|d| u32::try_from(d).ok()).or_else(|| resolve(&q.call));
             f(&q);
         }
         Ok(())
@@ -994,6 +1068,27 @@ impl Store {
         let mut idx = AwardIndex::default();
         self.for_each_award_qso(log_id, &[], resolve, |q| idx.add(q))?;
         Ok((version, idx))
+    }
+
+    /// The ADIF fields of the QSOs with these ids.
+    pub fn fields_of(&self, ids: &[i64]) -> Result<std::collections::HashMap<i64, Fields>> {
+        let list = serde_json::to_string(ids).unwrap_or_else(|_| "[]".into());
+        let mut stmt = self.conn.prepare("SELECT id, fields FROM qsos WHERE id IN (SELECT value FROM json_each(?1))")?;
+        let rows = stmt.query_map([list], |r| {
+            let json: String = r.get(1)?;
+            Ok((r.get(0)?, serde_json::from_str(&json).unwrap_or_default()))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// QSOs a card has gone out or is queued for, or with an OQRS request.
+    pub fn asked_qso_ids(&self, log_id: i64) -> Result<std::collections::HashSet<i64>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id FROM qsos WHERE log_id = ?1
+             AND (json_extract(fields, '$.QSL_SENT') IN ('Y', 'V', 'Q') OR json_extract(fields, '$.APP_QRZERO_OQRS') = 'Y')",
+        )?;
+        let rows = stmt.query_map([log_id], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// QSOs waiting for a paper QSL card (QSL_SENT is Q "queued"),
