@@ -1167,7 +1167,9 @@ fn fill_blanks(fields: &mut Fields, station: &Fields) -> Vec<String> {
     let mut filled = Vec::new();
     for (k, v) in station {
         // The mailing address is shown on request (paper QSL queue), never copied into every QSO.
-        if k == "CALL" || k == "QRZ_ADDRESS" || k.starts_with("MY_") || v.trim().is_empty() {
+        // Nor are the station's QSL habits: they are about the station today, not this QSO.
+        let habit = matches!(k.as_str(), "QRZ_BUREAU" | "QRZ_DIRECT" | "QRZ_LOTW" | "QRZ_EQSL" | "QRZ_MQSL");
+        if k == "CALL" || k == "QRZ_ADDRESS" || habit || k.starts_with("MY_") || v.trim().is_empty() {
             continue;
         }
         if fields.get(k).is_none_or(|old| old.trim().is_empty()) {
