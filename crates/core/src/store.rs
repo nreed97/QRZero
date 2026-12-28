@@ -997,6 +997,27 @@ impl Store {
         Ok((version, idx))
     }
 
+    /// The ADIF fields of the QSOs with these ids.
+    pub fn fields_of(&self, ids: &[i64]) -> Result<std::collections::HashMap<i64, Fields>> {
+        let list = serde_json::to_string(ids).unwrap_or_else(|_| "[]".into());
+        let mut stmt = self.conn.prepare("SELECT id, fields FROM qsos WHERE id IN (SELECT value FROM json_each(?1))")?;
+        let rows = stmt.query_map([list], |r| {
+            let json: String = r.get(1)?;
+            Ok((r.get(0)?, serde_json::from_str(&json).unwrap_or_default()))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// QSOs a card has gone out or is queued for, or with an OQRS request.
+    pub fn asked_qso_ids(&self, log_id: i64) -> Result<std::collections::HashSet<i64>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id FROM qsos WHERE log_id = ?1
+             AND (json_extract(fields, '$.QSL_SENT') IN ('Y', 'V', 'Q') OR json_extract(fields, '$.APP_QRZERO_OQRS') = 'Y')",
+        )?;
+        let rows = stmt.query_map([log_id], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// QSOs waiting for a paper QSL card (QSL_SENT is Q "queued"),
     /// grouped by call for printing labels.
     pub fn paper_queue(&self, log_id: i64) -> Result<Vec<Qso>> {

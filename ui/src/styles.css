@@ -738,6 +738,10 @@ pre.udp-sent { font: 11px var(--mono); background: var(--panel-2); border: 1px s
 .needed-toast { display: flex; align-items: flex-start; background: var(--panel); color: var(--text); border: 1px solid var(--new); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 .needed-toast-body { flex: 1; text-align: left; background: none; border: 0; padding: 5px 8px; color: inherit; font: inherit; cursor: pointer; }
 .needed-toast-body b { color: var(--new); }
+.opening-toast { cursor: default; }
+.opening-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; flex-wrap: wrap; }
+.opening-row .prefix { width: 6em; text-transform: uppercase; }
+input.opening-num { width: 4.5em; }
 .needed-row.mode-cw .mode { color: var(--mode-cw); font-weight: 700; }
 .needed-row.mode-digital .mode { color: var(--mode-digital); font-weight: 700; }
 .needed-row.mode-phone .mode { color: var(--mode-phone); font-weight: 700; }
@@ -781,3 +785,16 @@ pre.udp-sent { font: 11px var(--mono); background: var(--panel-2); border: 1px s
 .kb-list:focus [data-kb-sel] { outline: 1px solid var(--accent); outline-offset: -1px; }
 .mail-to .mail-address { margin: 0 0 4px; font: inherit; white-space: pre-wrap; user-select: text; }
 .queue-detail .ql-card.mail-to { margin-top: 8px; }
+.chase-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 8px; }
+.chase-head .spacer { flex: 1; }
+.chase-table { width: 100%; }
+.chase-table .name { min-width: 0; }
+.chase-table td.chase-new { font-weight: 700; color: var(--new); }
+.chase-table .chase-detail { cursor: default; }
+.chase-table .chase-detail:hover { background: none; }
+.chase-table .chase-detail > td { padding: 2px 8px 6px 24px; }
+.chase-detail table { border-collapse: collapse; width: 100%; }
+.chase-detail table td { text-align: left; vertical-align: top; min-width: 0; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+.chase-detail .chase-why { white-space: normal; }
+.chase-actions { white-space: nowrap; }
+.chase-actions > * { margin-right: 3px; }

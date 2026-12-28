@@ -72,6 +72,12 @@ pub fn topic_for(call: &str) -> String {
     format!("pskr/filter/v2/+/+/{}/#", call.trim().to_uppercase().replace('/', "."))
 }
 
+/// The topic carrying every report on `band` (like `10m`) by receivers in the 4-character grid
+/// square `grid`, so the server does the filtering.
+pub fn topic_heard_in(band: &str, grid: &str) -> String {
+    format!("pskr/filter/v2/{}/+/+/+/+/{}/+/+", band.to_ascii_lowercase(), grid.to_ascii_uppercase())
+}
+
 /// A report from its JSON payload, or `None` without a sender or frequency.
 pub fn parse_report(payload: &[u8]) -> Option<Report> {
     let v: Value = serde_json::from_slice(payload).ok()?;
@@ -97,12 +103,21 @@ pub fn parse_report(payload: &[u8]) -> Option<Report> {
 /// drop it waits 10 s before trying again, doubling up to 5 minutes while it keeps failing.
 /// Dropping the handle (or the receiver) disconnects. Must be called inside a tokio runtime.
 pub fn connect(host: String, port: u16, calls: Vec<String>) -> (PskHandle, mpsc::Receiver<PskEvent>) {
-    connect_with(host, port, calls, Duration::from_secs(10))
+    connect_topics(host, port, calls.iter().map(String::as_str).map(topic_for).collect())
 }
 
+/// The same feed for any topics, for example those of [`topic_heard_in`].
+pub fn connect_topics(host: String, port: u16, topics: Vec<String>) -> (PskHandle, mpsc::Receiver<PskEvent>) {
+    run(host, port, topics, Duration::from_secs(10))
+}
+
+#[cfg(test)]
 fn connect_with(host: String, port: u16, calls: Vec<String>, retry: Duration) -> (PskHandle, mpsc::Receiver<PskEvent>) {
+    run(host, port, calls.iter().map(String::as_str).map(topic_for).collect(), retry)
+}
+
+fn run(host: String, port: u16, topics: Vec<String>, retry: Duration) -> (PskHandle, mpsc::Receiver<PskEvent>) {
     let (tx, rx) = mpsc::channel(1024);
-    let topics: Vec<String> = calls.iter().map(String::as_str).map(topic_for).collect();
     let id = client_id();
     let task = tokio::spawn(async move {
         let mut wait = retry;
@@ -315,6 +330,7 @@ mod tests {
     fn topics_and_calls() {
         assert_eq!(topic_for(" vp8pj "), "pskr/filter/v2/+/+/VP8PJ/#");
         assert_eq!(topic_for("VP2M/K1ABC"), "pskr/filter/v2/+/+/VP2M.K1ABC/#");
+        assert_eq!(topic_heard_in("10M", "em29"), "pskr/filter/v2/10m/+/+/+/+/EM29/+/+");
         assert!(valid_call("3Y0J") && valid_call("VP2M/K1ABC"));
         assert!(!valid_call("K1") && !valid_call("K1ABC/#") && !valid_call("K1+B") && !valid_call("///"));
     }

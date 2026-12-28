@@ -2,7 +2,7 @@
 // by other programs. Read with fetch so the session token can go in a header.
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import type { FtxDecode, FtxInstance, Integrations, QslDownload, QslLogLine, QslRun, QslService, Radio, Spot, WatchHit } from "./types";
+import type { Opening, FtxDecode, FtxInstance, Integrations, QslDownload, QslLogLine, QslRun, QslService, Radio, Spot, WatchHit } from "./types";
 
 export type LiveEvent =
   | { type: "radios"; radios: Radio[] }
@@ -22,6 +22,8 @@ export type LiveEvent =
   | { type: "spots_reflagged" }
   /** The PSK Reporter feed's spots or state changed; read them again. */
   | { type: "psk_changed" }
+  | { type: "openings_changed" }
+  | { type: "band_opening"; opening: Opening; popup: boolean; sound: boolean }
   | { type: "decodes_reflagged" }
   | { type: "qsl"; service: QslService; run: QslRun }
   | { type: "qsl_log"; service: QslService; line: QslLogLine }

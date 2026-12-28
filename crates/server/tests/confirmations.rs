@@ -70,6 +70,8 @@ async fn mock(uploads: Arc<Mutex<Vec<String>>>) -> QslEndpoints {
     });
     let app = Router::new()
         .route("/qrz", qrz)
+        .route("/lotw-user-activity.csv", get(|| async { "DL1BAD,2027-01-01,10:00:00\nK1ABC,2024-01-01,00:00:00\n" }))
+        .route("/not-the-list", get(|| async { "<html>Sorry</html>" }))
         .route("/getmatches.php", matches)
         .route("/lotwuser/lotwreport.adi", lotw)
         .route("/qslcard/DownloadInBox.cfm", inbox)
@@ -80,6 +82,7 @@ async fn mock(uploads: Arc<Mutex<Vec<String>>>) -> QslEndpoints {
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     QslEndpoints {
         lotw_report: format!("http://{addr}/lotwuser/lotwreport.adi"),
+        lotw_users: format!("http://{addr}/lotw-user-activity.csv"),
         eqsl_inbox: format!("http://{addr}/qslcard/DownloadInBox.cfm"),
         eqsl_upload: format!("http://{addr}/qslcard/ImportADIF.cfm"),
         qrz: format!("http://{addr}/qrz"),
@@ -368,4 +371,38 @@ async fn qrz_and_clublog_confirmations() {
     api.put("/qsl", json!({"config": api.get("/qsl").await["config"].clone(), "secrets": {"clublog_password": "wrong"}})).await;
     let d = api.post("/qsl/download/clublog", json!(null)).await;
     assert!(d["error"].as_str().unwrap().contains("application password"), "{d}");
+}
+
+#[tokio::test]
+async fn chase_list_and_the_lotw_user_list() {
+    let endpoints = mock(Arc::new(Mutex::new(Vec::new()))).await;
+    let api = Api::new(endpoints.clone()).await;
+    let (log, loc) = api.setup().await;
+    let id = api.qso(log, loc, "DL1BAD").await;
+    api.post("/qsos/mark", json!({"ids": [id], "fields": {"LOTW_QSL_SENT": "Y"}})).await;
+
+    let list = api.get(&format!("/logs/{log}/chase")).await;
+    assert_eq!(list["new_entities"], 1, "{list}");
+    assert_eq!(list["lotw_users_date"], Value::Null);
+    let best = &list["entities"][0]["candidates"][0];
+    assert_eq!((best["call"].as_str(), best["ask"]["route"].as_str()), (Some("DL1BAD"), Some("unknown")), "{list}");
+
+    // With the user list, we know they have uploaded since the QSO.
+    api.post("/chase/lotw-users", json!(null)).await;
+    let list = api.get(&format!("/logs/{log}/chase")).await;
+    assert!(list["lotw_users_date"].is_string(), "{list}");
+    assert_eq!(list["entities"][0]["candidates"][0]["ask"]["route"], "check", "{list}");
+
+    // A card sent is remembered, and a confirmation takes the entity off the list.
+    api.post("/qsos/mark", json!({"ids": [id], "fields": {"QSL_SENT": "Y"}})).await;
+    let list = api.get(&format!("/logs/{log}/chase")).await;
+    assert_eq!(list["entities"][0]["candidates"][0]["ask"]["route"], "asked", "{list}");
+    api.post("/qsos/mark", json!({"ids": [id], "fields": {"QSL_RCVD": "Y"}})).await;
+    let list = api.get(&format!("/logs/{log}/chase?calls=N0CALL")).await;
+    assert_eq!(list["entities"].as_array().unwrap().len(), 0, "{list}");
+
+    // An error page doesn't pass for the list.
+    let bad = Api::new(QslEndpoints { lotw_users: endpoints.lotw_users.replace("lotw-user-activity.csv", "not-the-list"), ..endpoints }).await;
+    let res = bad.http.post(format!("{}/chase/lotw-users", bad.base)).header("x-qrzero-token", &bad.token).send().await.unwrap();
+    assert_eq!(res.status().as_u16(), 502);
 }
