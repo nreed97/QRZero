@@ -51,7 +51,7 @@ In **Settings**, **DX cluster**, under **Alerts for needed spots** (the **Alerts
 
 The popups and the sound come from the main window only, so pop-out windows don't repeat them.
 
-To get alerts on your phone as well, see [Push alerts (ntfy)](20-alerts.md).
+To get alerts on your phone as well, see [Band openings and push alerts](20-alerts.md).
 
 ## Spotting a station you worked
 

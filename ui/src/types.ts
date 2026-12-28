@@ -223,8 +223,13 @@ export interface Spot {
 /** One award cell a spot would fill: new, or worked but not confirmed. */
 export interface GoalHit { award: AwardKind; key: string; column: string; status: "new" | "worked" }
 /** Push alerts through ntfy. */
-export interface NtfyConfig { enabled: boolean; server: string; topic: string; needed: boolean; level: number; watch: boolean; priority: number; repeat_min: number }
+export interface NtfyConfig { enabled: boolean; server: string; topic: string; needed: boolean; level: number; watch: boolean; openings: boolean; priority: number; repeat_min: number }
 export interface NtfyView { config: NtfyConfig; has_token: boolean; status: { at: number | null; sent: number; error: string | null } }
+/** Band opening alerts: what to watch and how much it takes. */
+export interface OpeningRule { band: string; continent: string; prefix: string }
+export interface OpeningsConfig { enabled: boolean; rules: OpeningRule[]; grid: string; reach: number; stations: number; receivers: number; minutes: number; quiet_min: number; popup: boolean; sound: boolean; host: string; port: number }
+export interface Opening { at: number; band: string; area: string; stations: number; receivers: number; heard: { call: string; country: string; freq_hz: number; mode: string }[] }
+export interface OpeningsView { config: OpeningsConfig; state: string; connected: boolean; grid: string; reports_5min: number; rules: { band: string; area: string; stations: number; receivers: number; open: boolean }[]; recent: Opening[] }
 /** What cluster spots are flagged for. */
 export interface Goals { awards: AwardKind[]; new_bands: boolean; new_modes: boolean; unconfirmed: boolean; bands: string[]; modes: string[]; counts: { lotw: boolean; paper: boolean; eqsl: boolean }; marathon: boolean }
 
