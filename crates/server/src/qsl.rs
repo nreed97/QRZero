@@ -221,6 +221,8 @@ pub struct Endpoints {
     pub eqsl_upload: String,
     pub eqsl_inbox: String,
     pub lotw_report: String,
+    /// ARRL's list of LoTW users, downloaded only when asked for.
+    pub lotw_users: String,
 }
 
 impl Default for Endpoints {
@@ -235,6 +237,7 @@ impl Default for Endpoints {
             eqsl_upload: confirm::EQSL_UPLOAD_ENDPOINT.into(),
             eqsl_inbox: confirm::EQSL_INBOX_ENDPOINT.into(),
             lotw_report: confirm::LOTW_REPORT_ENDPOINT.into(),
+            lotw_users: crate::chase::LOTW_USERS_URL.into(),
         }
     }
 }
@@ -387,6 +390,11 @@ impl Qsl {
             "lotw" => self.upload_lotw(Some(bounds), location).await,
             _ => self.upload_picked(name, None, Some(bounds)).await,
         }
+    }
+
+    /// Where ARRL's LoTW user list is downloaded from.
+    pub(crate) fn lotw_users_url(&self) -> &str {
+        &self.endpoints.lotw_users
     }
 
     pub fn new(store: Arc<Mutex<Store>>, hub: Arc<Hub>, secret_service: String, data_dir: PathBuf, endpoints: Endpoints) -> Arc<Self> {

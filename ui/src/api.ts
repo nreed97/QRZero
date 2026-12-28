@@ -1,4 +1,4 @@
-import type { Spot, LogStats, StatsFilter, UpdateInfo, ContestList, DxpedList, MostWanted, DxpedPlanned, PropagationReport, PotaList, PskConfig, PskView, DirListing, OpeningsConfig, OpeningsView } from "./types";
+import type { ChaseList, Spot, LogStats, StatsFilter, UpdateInfo, ContestList, DxpedList, MostWanted, DxpedPlanned, PropagationReport, PotaList, PskConfig, PskView, DirListing, OpeningsConfig, OpeningsView } from "./types";
 import type { ClubAwards, Goals, BestTime, Marathon, NtfyConfig, NtfyView, QslQueue, QslService, QslDownload, AwardHint, SlotGrid, AwardKind, AwardTable, ClusterConfig, ClusterSnapshot, QslConfig, QslOverview, QslRun, QslSecrets, CtyStatus, Equipment, Fields, FtxConfigure, FtxDecode, FtxInstance, IntegrationStatus, Integrations, ImportReport, Location, Log, LookupResult, Note, Qso, QsoFilter, RunStatus, Settings, StartupApp, StationCallsign, UdpConnection, WatchEntry, WatchHit, CtyEntityInfo } from "./types";
 
 // The session token arrives once in the URL (?token=...) and is kept for this tab.
@@ -91,6 +91,9 @@ export const api = {
   /** What cluster spots are flagged for. */
   goals: () => json<Goals>("GET", "/award-goals"),
   putGoals: (g: Goals) => json<Goals>("PUT", "/award-goals", g),
+  /** DXCC entities, modes and bands worked but not confirmed, and how to ask. */
+  chase: (logId: number, calls: string[]) => json<ChaseList>("GET", `/logs/${logId}/chase?${new URLSearchParams({ calls: calls.join(",") })}`),
+  chaseLotwUsers: () => json<void>("POST", "/chase/lotw-users"),
   /** CQ DX Marathon countries and zones worked in one year (the current one when `year` is absent). */
   marathon: (logId: number, o: { calls: string[]; year?: number; mode?: string }) => {
     const q = new URLSearchParams({ calls: o.calls.join(",") });
