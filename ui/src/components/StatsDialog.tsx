@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { geoEquirectangular, geoGraticule10, geoPath } from "d3-geo";
 import { api } from "../api";
 import { land, borders } from "../mapData";
+import { download } from "../util";
+import { drawYearPicture } from "../yearPicture";
 import type { LogStats, StatsFilter } from "../types";
 import Modal from "./Modal";
 
@@ -17,16 +19,20 @@ const world = (() => {
 
 type Period = "all" | "custom" | `${number}`;
 
-/** A summary of the log (plain text, copyable) and a map of the places worked, for a chosen period, band and mode. Counted when the window opens or a filter changes. */
+/** A summary of the log (plain text, copyable), a map of the places worked and a year-in-review picture, for a chosen period, band and mode. Counted when the window opens or a filter changes. */
 export default function StatsDialog({ logId, onClose }: { logId: number; onClose: () => void }) {
   const [stats, setStats] = useState<LogStats | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<"summary" | "map">("summary");
+  /** The filter `stats` was counted for, which lags `filter` while a count runs. */
+  const [shownFor, setShownFor] = useState<StatsFilter | null>(null);
+  const [tab, setTab] = useState<"summary" | "map" | "year">("summary");
   const [period, setPeriod] = useState<Period>("all");
   const [custom, setCustom] = useState({ from: "", to: "" });
   const [band, setBand] = useState("");
   const [mode, setMode] = useState("");
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [note, setNote] = useState("");
 
   const filter: StatsFilter = useMemo(() => {
     const range = period === "all" ? { from: "", to: "" } : period === "custom" ? custom : { from: `${period}-01-01`, to: `${period}-12-31` };
@@ -36,11 +42,51 @@ export default function StatsDialog({ logId, onClose }: { logId: number; onClose
   useEffect(() => {
     let live = true;
     setError("");
-    api.stats(logId, filter).then((r) => live && (setStats(r), setCopied(false))).catch((e) => live && setError(e.message));
+    api.stats(logId, filter).then((r) => live && (setStats(r), setShownFor(filter), setCopied(false))).catch((e) => live && setError(e.message));
     return () => {
       live = false;
     };
   }, [logId, filter]);
+
+  // The picture is of one year. It opens on the newest one in the log; in January, on the one just ended.
+  const years = stats?.years_available ?? [];
+  const showYear = () => {
+    setTab("year");
+    if (period === "all" || period === "custom") {
+      const last = String(new Date().getUTCFullYear() - 1);
+      const pick = new Date().getUTCMonth() === 0 && years.some((y) => String(y) === last) ? last : years[0];
+      if (pick !== undefined) setPeriod(String(pick) as Period);
+    }
+  };
+  const year = shownFor && /^\d{4}-01-01$/.test(shownFor.from) && shownFor.to === `${shownFor.from.slice(0, 4)}-12-31` ? shownFor.from.slice(0, 4) : "";
+  const ready = shownFor === filter && year !== "";
+
+  useEffect(() => {
+    setNote("");
+    if (tab !== "year" || !stats || !shownFor || !year || !canvas.current) return;
+    const filters = [shownFor.band, { cw: "CW", phone: "Phone", digital: "Digital" }[shownFor.mode]].filter(Boolean).join(" ");
+    drawYearPicture(canvas.current, stats, year, filters && `${filters} only`);
+  }, [tab, stats, shownFor, year]);
+
+  const image = () =>
+    new Promise<Blob>((res, rej) => canvas.current?.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't make the image."))), "image/png"));
+  const save = async () => {
+    const call = stats?.station_calls[0]?.name.replace(/[^A-Za-z0-9]/g, "-");
+    const name = `${call || "log"}-${year}-in-review.png`;
+    try {
+      download(name, await image());
+      setNote(`Saved ${name} to your downloads`);
+    } catch (e) {
+      setNote((e as Error).message);
+    }
+  };
+  // Browsers offer image copying only on secure pages, which a server reached over the network is not.
+  const canCopyImage = typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write;
+  const copyImage = () =>
+    navigator.clipboard.write([new ClipboardItem({ "image/png": image() })]).then(
+      () => setNote("Picture copied"),
+      () => setNote("Couldn't copy the picture. Use Save picture instead."),
+    );
 
   const copy = () =>
     stats &&
@@ -55,11 +101,12 @@ export default function StatsDialog({ logId, onClose }: { logId: number; onClose
         <span className="seg" role="tablist">
           <button role="tab" aria-selected={tab === "summary"} className={tab === "summary" ? "on" : ""} onClick={() => setTab("summary")}>Summary</button>
           <button role="tab" aria-selected={tab === "map"} className={tab === "map" ? "on" : ""} onClick={() => setTab("map")}>Map</button>
+          <button role="tab" aria-selected={tab === "year"} className={tab === "year" ? "on" : ""} onClick={showYear} disabled={!years.length}>Year picture</button>
         </span>
         <select value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Period" title="Which QSOs to count">
-          <option value="all">All dates</option>
+          {tab !== "year" && <option value="all">All dates</option>}
           {stats?.years_available.map((y) => <option key={y} value={String(y)}>{y}</option>)}
-          <option value="custom">Custom range</option>
+          {tab !== "year" && <option value="custom">Custom range</option>}
         </select>
         {period === "custom" && (
           <>
@@ -83,8 +130,21 @@ export default function StatsDialog({ logId, onClose }: { logId: number; onClose
       {error && <p className="error">{error}</p>}
       {stats && tab === "summary" && <pre className="stats-text" aria-label="Statistics summary">{stats.text}</pre>}
       {stats && tab === "map" && <StatsMap stats={stats} />}
+      {stats && tab === "year" && (
+        <div className="stats-picture">
+          <canvas ref={canvas} role="img" aria-label={`${year} in review picture`} />
+        </div>
+      )}
       <div className="stats-bar">
-        <button onClick={copy} disabled={!stats}>{copied ? "Copied" : "Copy summary"}</button>
+        {tab === "year" ? (
+          <>
+            <span className="muted small">{note}</span>
+            {canCopyImage && <button onClick={copyImage} disabled={!ready}>Copy picture</button>}
+            <button onClick={save} disabled={!ready}>Save picture</button>
+          </>
+        ) : (
+          <button onClick={copy} disabled={!stats}>{copied ? "Copied" : "Copy summary"}</button>
+        )}
         <button onClick={onClose}>Close</button>
       </div>
     </Modal>

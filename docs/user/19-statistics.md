@@ -10,7 +10,7 @@ The row above the summary narrows what is counted:
 - **Band**: one band, or all bands.
 - **Mode**: CW, Phone or Digital, or all modes. Which modes belong to which group is set in **Settings > Modes**.
 
-The choices are counted from your log, so only years and bands you have QSOs on are listed. The filters apply to both tabs.
+The choices are counted from your log, so only years and bands you have QSOs on are listed. The filters apply to all three tabs.
 
 ## Summary
 
@@ -28,5 +28,16 @@ An entity counts as confirmed here when any of its QSOs has a LoTW or paper conf
 ## Map
 
 The **Map** tab shows every place you have worked as a dot on a flat world map, bigger for more QSOs. Point at a dot to see its grid square (or entity) and QSO count. A QSO is drawn in its 4-character grid square; if it has no grid it is drawn in the middle of its entity, so a few dots may sit slightly off from the real station.
+
+## Year picture
+
+The **Year picture** tab draws one year as a single picture to share with your club or post online. It shows your callsign, the year's QSOs, callsigns, DXCC entities, new entities, continents and days on the air, a map, the new entities by name, your five farthest contacts and your QSOs by band and mode.
+
+It opens on the newest year in your log (during January, on the year just ended). Pick another year under **Period**; a band or mode filter applies too and is named on the picture. The colours follow your dark or light theme.
+
+- **Save picture** saves a PNG file to your downloads.
+- **Copy picture** puts the picture on the clipboard, to paste into an email or a post. In a browser it is offered only on the computer running QRZero or over HTTPS.
+
+A **new entity** is one your log had not worked before that year. On the map it has its own colour, and the dashed line runs to your farthest contact. **Best DX** needs your own grid on the QSO, and lists each callsign once.
 
 The statistics cover every QSO in the log, including those made with archived callsigns.
