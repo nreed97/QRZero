@@ -338,29 +338,31 @@ fn how_to_ask(call: &str, date: &str, lotw_sent: bool, qsl_via: &str, clublog: b
     if note.oqrs {
         return ask(Route::Oqrs, "OQRS", "Their QSL note mentions OQRS.");
     }
+    // The card their note names, if it names one.
+    let card = match (&note.manager, note.direct, note.bureau) {
+        (Some(m), _, _) => Some(format!("Card via {m}")),
+        (None, true, true) => Some("Card, direct or bureau".to_string()),
+        (None, true, false) => Some("Card direct".to_string()),
+        (None, false, true) => Some("Card via bureau".to_string()),
+        _ => None,
+    };
     let last = lotw_users.get(call);
     if let Some(last) = last {
         if last.as_str() > date {
+            let other = card.as_ref().map_or_else(|| "send a card".to_string(), |c| c.replacen("Card", "card", 1));
             return ask(
                 Route::Check,
-                "Check details, or send a card",
-                &format!("They have uploaded to LoTW since (last {last}), but this QSO hasn't matched. Check the call, time, band and mode."),
+                &format!("Check details, or {other}"),
+                &format!("They have uploaded to LoTW since (last {last}), but this QSO isn't confirmed here. Check the call, time, band and mode. If LoTW's website already shows it confirmed, your download missed it."),
             );
         }
     }
-    if let Some(m) = &note.manager {
-        return ask(Route::Card, &format!("Card via {m}"), "Their QSL note names a manager.");
+    if let Some(card) = card {
+        let why = if note.manager.is_some() { "Their QSL note names a manager." } else { "Their QSL note says so." };
+        return ask(Route::Card, &card, why);
     }
     if note.no_cards {
         return ask(Route::NoQsl, "They may not QSL", "Their QSL note says no cards or no QSL. Read it before sending one.");
-    }
-    if note.direct || note.bureau {
-        let how = match (note.direct, note.bureau) {
-            (true, true) => "Card, direct or bureau",
-            (true, false) => "Card direct",
-            _ => "Card via bureau",
-        };
-        return ask(Route::Card, how, "Their QSL note says so.");
     }
     if let Some(last) = last {
         return ask(Route::Wait, "Wait for LoTW", &format!("They use LoTW but haven't uploaded since this QSO (last {last})."));
@@ -482,6 +484,7 @@ mod tests {
         assert_eq!(route(&[("APP_QRZERO_CLUBLOG_RCVD", "Y")], &[]).0, Route::MaybeOqrs);
         assert_eq!(route(&[], &[("A1A", "2024-01-01")]).0, Route::Wait);
         assert_eq!(route(&[], &[("A1A", "2025-01-01")]).0, Route::Check);
+        assert_eq!(route(&[("QSL_VIA", "via K1ABC")], &[("A1A", "2025-01-01")]).1, "Check details, or card via K1ABC");
     }
 
     #[test]

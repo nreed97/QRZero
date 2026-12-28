@@ -67,7 +67,7 @@ Entities that would add to your DXCC total come first, then those missing a mode
 Each line names one QSO to ask about and how:
 
 - **OQRS**: their QSL note mentions Club Log OQRS.
-- **Check details, or send a card**: they have uploaded to LoTW since your QSO, but it hasn't matched. Check the call, time, band and mode.
+- **Check details, or send a card**: they have uploaded to LoTW since your QSO, but it isn't confirmed in your log. Check the call, time, band and mode. If LoTW's website already shows it confirmed, your download missed it: mark the QSO in the QSO editor. When their QSL note names a card route or manager, it is given in place of "send a card".
 - **Card direct**, **Card via bureau** or **Card via** a manager: what their QSL note says.
 - **Look for OQRS on Club Log**: Club Log has matched the QSO, so their log is there. Not every station offers OQRS.
 - **Wait for LoTW**: they use LoTW but haven't uploaded since the QSO, or their note says LoTW.
