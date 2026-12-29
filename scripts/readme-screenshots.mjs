@@ -237,7 +237,18 @@ const worked = need({ new_call: false, new_call_band: false });
 const iso = (days) => new Date(NOW + days * DAY).toISOString().slice(0, 10);
 const dx = (call, from, to, key, n, note = "") => ({
   id: 0, manual: false, call, start: iso(from), end: iso(to), note, active: from <= 0, entity: entities.get(key).name, prefix: key, dxcc: +entities.get(key).dxcc,
-  need: { new_dxcc: false, bands: [], modes: [], unknown: false, ...n }, needed: true, spot: null,
+  need: { new_dxcc: false, bands: [], modes: [], unknown: false, ...n }, needed: true, spot: null, slots: [],
+});
+/** A spot for one square of a DXpedition's scorecard. */
+const heard = (call, khz, band, mode) => ({ call, freq_hz: khz * 1000, band, mode, comment: "", grid: null, time: nowS - 240 });
+/** The first operation in the list, part worked and on the air now, so its scorecard has something to show. */
+const scored = (item) => ({
+  ...item,
+  spot: heard(item.call, 14025, "20m", "CW"),
+  slots: [
+    { band: "40m", group: "CW", worked: true, spot: null }, { band: "30m", group: "CW", worked: true, spot: null }, { band: "17m", group: "DIGITAL", worked: true, spot: null },
+    { band: "20m", group: "CW", worked: false, spot: heard(item.call, 14025, "20m", "CW") }, { band: "15m", group: "PHONE", worked: false, spot: heard(item.call, 21295, "15m", "SSB") },
+  ],
 });
 const contest = (title, from, hours, modes) => ({ title, start: nowS + from * 3600, end: nowS + (from + hours) * 3600, active: from <= 0, modes, link: "https://www.contestcalendar.com/", when: "" });
 const pota = (id, call, khz, band, mode, ref, park, location, needed, age, parkWorked = false) => ({
@@ -252,7 +263,7 @@ function feeds() {
   return {
     "**/api/updates": { enabled: true, current: "1.3.2", update: null },
     "**/api/mostwanted": { ranks: { [entities.get("BS7").dxcc]: 9, [entities.get("3Y/b").dxcc]: 14, [entities.get("VK0H").dxcc]: 22, [entities.get("FT/w").dxcc]: 17, [entities.get("P5").dxcc]: 1, [entities.get("ZL9").dxcc]: 45 }, fetched_at: nowS, error: null },
-    "**/api/dxpeditions": { items: [dx("VK0HM", -6, 8, "VK0H", { new_dxcc: true }), dx("FT5WW", -2, 20, "FT/w", { new_dxcc: true }), dx("FO5QS/P", -1, 12, "FO", { bands: ["160m", "80m", "17m"] }), dx("3Y0K", 12, 28, "3Y/b", { new_dxcc: true }), dx("PJ2T", 20, 27, "PJ2", { bands: ["160m", "12m"], modes: ["Digital"] })], fetched_at: nowS, error: null, url: "https://www.ng3k.com/Misc/adxo.html" },
+    "**/api/dxpeditions": { items: [scored(dx("VK0HM", -6, 8, "VK0H", { new_dxcc: true })), dx("FT5WW", -2, 20, "FT/w", { new_dxcc: true }), dx("FO5QS/P", -1, 12, "FO", { bands: ["160m", "80m", "17m"] }), dx("3Y0K", 12, 28, "3Y/b", { new_dxcc: true }), dx("PJ2T", 20, 27, "PJ2", { bands: ["160m", "12m"], modes: ["Digital"] })], fetched_at: nowS, error: null, url: "https://www.ng3k.com/Misc/adxo.html" },
     "**/api/contests": { items: [contest("RAC Winter Contest", -5, 24, ["CW", "PHONE"]), contest("YOTA Contest", -1, 12, ["CW", "PHONE"]), contest("CWops Test (CWT)", 30, 1, ["CW"]), contest("AGB New Year Snowball", 90, 3, ["CW", "PHONE", "DIGITAL"]), contest("SARTG New Year RTTY Contest", 100, 3, ["DIGITAL"]), contest("ARRL RTTY Roundup", 160, 30, ["DIGITAL"]), contest("North American QSO Party, CW", 320, 12, ["CW"])], fetched_at: nowS, error: null, url: "https://www.contestcalendar.com/" },
     "**/api/propagation*": { data: { source: "N0NBH", updated: "", updated_utc: new Date(NOW).toISOString(), values: { solarflux: "152", sunspots: "96", aindex: "6", kindex: "2", xray: "B7.1", solarwind: "412.0", magneticfield: "3.1", geomagfield: "QUIET", signalnoise: "S1-S2", muf: "24.8" }, bands: bandsOf(), vhf: [{ name: "vhf-aurora", location: "northern_hemi", condition: "Band Closed" }, { name: "E-Skip", location: "europe_6m", condition: "Band Closed" }] }, fetched_at: new Date(NOW).toISOString(), error: null },
     "**/api/pota*": { fetched_at: nowS, error: null, spots: [pota(8, "K4SWL", 14044, "20m", "CW", "US-3378", "Pisgah National Forest", "US-NC", need({ new_call: false }), 40), pota(7, "N9MM", 7032, "40m", "CW", "US-4238", "Kettle Moraine State Forest", "US-WI", need(), 120), pota(6, "W1ABC", 14244, "20m", "SSB", "US-0001", "Acadia National Park", "US-ME", worked, 200, true), pota(5, "VE3XYZ", 14074, "20m", "FT8", "CA-0369", "Algonquin Provincial Park", "VE-ON", need({ new_band: true }), 310), pota(4, "KD0PQ", 10116, "30m", "CW", "US-2525", "Itasca State Park", "US-MN", worked, 420, true), pota(3, "WA7LNW", 18085, "17m", "CW", "US-0075", "Zion National Park", "US-UT", need(), 600), pota(2, "K8RAT", 7190, "40m", "SSB", "US-0020", "Cuyahoga Valley National Park", "US-OH", need(), 780)] },
@@ -441,8 +452,9 @@ async function shots({ log }) {
     }
   });
   await step("watch-list dxpeditions pota-spots psk-reporter", async () => {
-    for (const [pane, tab, name, w, h] of [["watch", "Watch list", "watch-list", 1100, 440], ["dxped", "DXpeditions", "dxpeditions", 900, 300], ["pota", "POTA spots", "pota-spots", 1400, 320], ["psk", "PSK Reporter", "psk-reporter", 1400, 260]]) {
+    for (const [pane, tab, name, w, h] of [["watch", "Watch list", "watch-list", 1100, 440], ["dxped", "DXpeditions", "dxpeditions", 900, 420], ["pota", "POTA spots", "pota-spots", 1400, 320], ["psk", "PSK Reporter", "psk-reporter", 1400, 260]]) {
       const page = await open(w, h, { root: tabs(pane), popped: [], locked: false });
+      if (name === "dxpeditions") await page.getByRole("button", { name: "VK0HM bands and modes" }).click();
       await shoot(group(page, tab), name);
     }
   });
@@ -463,10 +475,10 @@ async function shots({ log }) {
     await shoot(dialog(page, "FTx alerts and filters"), "ftx-alerts");
     await options().catch(() => {});
   });
-  await step("awards awards-marathon awards-skcc awards-cwops awards-naqcc awards-fists", async () => {
+  await step("awards awards-to-confirm awards-marathon awards-skcc awards-cwops awards-naqcc awards-fists", async () => {
     const page = await open(1600, 620, { root: tabs("awards"), popped: [], locked: false });
     const g = group(page, "Awards");
-    for (const [button, name] of [["DXCC", "awards"], ["Marathon", "awards-marathon"], ["SKCC", "awards-skcc"], ["CWops", "awards-cwops"], ["NAQCC", "awards-naqcc"], ["FISTS", "awards-fists"]]) {
+    for (const [button, name] of [["DXCC", "awards"], ["To confirm", "awards-to-confirm"], ["Marathon", "awards-marathon"], ["SKCC", "awards-skcc"], ["CWops", "awards-cwops"], ["NAQCC", "awards-naqcc"], ["FISTS", "awards-fists"]]) {
       await g.getByRole("button", { name: button, exact: true }).click();
       await sleep(900);
       await shoot(g, name);
@@ -509,7 +521,7 @@ async function shots({ log }) {
     await sleep(500);
     await shoot(page, "help-search");
   });
-  await step("statistics statistics-map", async () => {
+  await step("statistics statistics-map year-picture", async () => {
     const page = await open(1400, 900);
     await menu(page, "Statistics…");
     const d = dialog(page, "Statistics");
@@ -519,6 +531,20 @@ async function shots({ log }) {
     await d.getByRole("tab", { name: "Map" }).click();
     await sleep(800);
     await shoot(d, "statistics-map");
+    await d.getByRole("tab", { name: "Year picture" }).click();
+    await page.setViewportSize({ width: 1400, height: 1200 });
+    await sleep(1500);
+    await shoot(d, "year-picture");
+  });
+  await step("best-time", async () => {
+    const page = await open(1400, 1000);
+    await menu(page, "Best time to try…");
+    const d = dialog(page, "Best time to try");
+    await d.getByLabel("Country to reach").fill("JA");
+    await d.getByLabel("Country to reach").press("Enter");
+    await d.locator(".bt-grid").waitFor();
+    await sleep(800);
+    await shoot(d, "best-time");
   });
   await step("settings-general settings-backups settings-keyboard settings-equipment settings-awards settings-modes settings-radios settings-udp settings-cluster settings-alerts settings-search settings-entry-fields entry-cw-clubs", async () => {
     const page = await open(1100, 740);

@@ -21,13 +21,13 @@ QRZero keeps your log in one SQLite file, stays quick with hundreds of thousands
 
 ## What it does
 
-- **Logging.** One-key entry with QRZ.com and HamQTH lookups, customisable entry fields per mode, worked-before list (simple, or with a summary line), duplicate warnings, a Station pane that says what a contact is worth for every award, notes per callsign, a map with grey line and beam headings, DXCC slot grids for the entity you are working, and a fast log grid with a full QSO editor and bulk editing.
+- **Logging.** One-key entry with QRZ.com and HamQTH lookups, customisable entry fields per mode, worked-before list (simple, or with a summary line), duplicate warnings, a Station pane that says what a contact is worth for every award, notes per callsign, a map with grey line and beam headings, DXCC slot grids for the entity you are working, and a **Best time to try** view of when your log has reached a country, a fast log grid with a full QSO editor and bulk editing.
 - **Radios.** Hamlib, TCI, Kenwood/Elecraft/Flex, Yaesu and Icom CI-V control with split, several radios at once (SO2R, Flex slices) and rotator control.
-- **Digital and contest programs.** WSJT-X, JTDX and N1MM Logger+ over UDP, with an FTx monitor that flags every decode against your log.
+- **Digital and contest programs.** WSJT-X, JTDX and N1MM Logger+ over UDP, with an FTx monitor that flags every decode against your log, and a warning when the computer's clock has drifted too far for FT8 and FT4.
 - **Chasing DX.** DX cluster with filters, a **Needed now** list ranked by Club Log's Most Wanted list with sound and popup alerts (also as phone notifications through ntfy), optional **band opening** alerts when stations near you start hearing a chosen part of the world, a **Spotted me** list, an optional **POTA spots** pane for activators on the air, an optional **PSK Reporter** pane that shows live who hears the stations you are after and tunes to them with a click, band map, watch list, DXpedition calendar, contest calendar, propagation and a band forecast.
-- **Awards.** DXCC (with Challenge, 5BDXCC, Honor Roll and optional verified credit), WAS (5BWAS, Triple Play), WAZ (5BWAZ), WPX, WAC, ITU zones, VUCC, IOTA, US counties, the CQ DX Marathon, and SKCC, CWops, NAQCC and FISTS with CWT medals. 60 m is tracked like any other band.
+- **Awards.** DXCC (with Challenge, 5BDXCC, Honor Roll and optional verified credit), WAS (5BWAS, Triple Play), WAZ (5BWAZ), WPX, WAC, ITU zones, VUCC, IOTA, US counties, the CQ DX Marathon, and SKCC, CWops, NAQCC and FISTS with CWT medals, plus a **To confirm** list of what to chase a QSL for. 60 m is tracked like any other band.
 - **QSLs.** LoTW, QRZ Logbook, Club Log and eQSL uploads and confirmation downloads, plus a paper-card queue with label printing for bureau and direct mailings.
-- **Your data.** ADIF import and export with every field kept, several logs and callsigns, archived callsigns, locations and equipment shared between logs, daily backups, and a **Statistics** summary.
+- **Your data.** ADIF import and export with every field kept, several logs and callsigns, archived callsigns, locations and equipment shared between logs, daily backups, a **Statistics** summary and a shareable picture of your year.
 - **Your window.** Dockable, tabbed, pop-out panes (with Always on top) saved as named layouts, windows that reopen at the size and place you left them, light and dark, an optional system window frame, remappable keys, and a settings search.
 - **Elsewhere.** The same screens run in a web browser, and UDP connections feed anything else in the shack.
 
@@ -97,7 +97,7 @@ As soon as you type a call, the side panes tell you what you need to know.
 | | |
 | --- | --- |
 | ![Worked before](docs/screenshots/worked-before.png) | ![Station pane](docs/screenshots/station-panel.png) |
-| **Worked before** lists every earlier QSO with the station (portable forms such as `/P` included) with QSL status, a duplicate marker, and quick filters for this band, this mode and unconfirmed. **Full** in its title bar adds a line with the bands and modes worked, the date of the first QSO and the bands confirmed; its columns can be moved, resized and hidden. | The **Station** pane shows the station's details, your note, duplicate warnings, what the QSO would be worth for each award, and a band-by-mode grid of the entity's DXCC slots (**W** worked, **C** confirmed, blank still needed). Click a cell to list every QSO in that slot, and show the grid as a **DXCC slots** pane of its own if you like. |
+| **Worked before** lists every earlier QSO with the station (portable forms such as `/P` included) with QSL status, a duplicate marker, and quick filters for this band, this mode and unconfirmed. **Full** in its title bar adds a line with the bands and modes worked, the date of the first QSO and the bands confirmed; its columns can be moved, resized and hidden. | The **Station** pane shows the station's details, your note, duplicate warnings, what the QSO would be worth for each award, and a band-by-mode grid of the entity's DXCC slots (**W** worked, **C** confirmed, blank still needed). Click a cell to list every QSO in that slot, and show the grid as a **DXCC slots** pane of its own if you like. A **QSL** line says how to get a confirmation: the station's QSL manager or note, and what the lookup service says it takes. |
 
 A call that would be new for you says so plainly:
 
@@ -162,7 +162,7 @@ QRZero listens to WSJT-X and JTDX (any number of copies, each on its own port or
 
 ### The FTx monitor
 
-The **FTx monitor** collects the decodes from every running WSJT-X and JTDX in one list and flags each one against your log: **New DXCC**, **New band**, **New mode**, **New grid** (6 m and up), **New call**, **New on band** and **Worked**. Stations calling you and stations on your watch list stand out.
+The **FTx monitor** collects the decodes from every running WSJT-X and JTDX in one list and flags each one against your log: **New DXCC**, **New band**, **New mode**, **New grid** (6 m and up), **New call**, **New on band** and **Worked**. If you chase the DX Marathon, it can also flag countries and zones you still need this year. Stations calling you and stations on your watch list stand out.
 
 ![FTx monitor](docs/screenshots/ftx-monitor.png)
 
@@ -172,6 +172,7 @@ The **FTx monitor** collects the decodes from every running WSJT-X and JTDX in o
 - A one-line control strip for each WSJT-X or JTDX shows whether it is transmitting, what it is sending, and where the QSO has got to, with **Halt TX**, **Stop after this**, **Call CQ** and a **More controls** line (free text, DX call, Rx offset, FT8/FT4, configuration switch, replay, clear).
 - **Call boxes** view shows each station heard as a box, a row per period, much like JTAlert's callsign list, coloured by its most important alert.
 - **Alerts and filters** lets you pick which alerts are on and their colours, hide worked stations, set a weakest signal, limit continents and ignore calls.
+- **Check clock** appears in the top bar and the monitor when the decodes show that the clock of the computer running WSJT-X is about a second out (half a second for FT4).
 
 ![Call boxes](docs/screenshots/ftx-callboxes.png)
 
@@ -245,6 +246,12 @@ Once you type a call or pick an entity, the pane ends with a **Band forecast**: 
 
 <img src="docs/screenshots/propagation.png" alt="Propagation" width="383">
 
+### Best time to try
+
+**Best time to try…** in the ☰ menu shows, for any country, the bands and UTC hours when your own log has reached it, counting nearby countries too when you have few QSOs with it, with sunrise, sunset and grey line at both ends. It can be narrowed by time of year and mode.
+
+![Best time to try Japan](docs/screenshots/best-time.png)
+
 ## Awards
 
 The **Awards** pane tracks **DXCC**, **WAS**, **WAZ**, **WPX**, **WAC**, **ITU zones**, **VUCC** (grids on 6 m and up), **IOTA**, **US counties** and the **CQ DX Marathon**, with the **DXCC Challenge**, **5BDXCC** (counted band by band, 100 needed on each of 80, 40, 20, 15 and 10 m), the **Honor Roll**, **5BWAS**, **Triple Play** and **5BWAZ**, plus the CW club awards below. Each row shows Mixed, CW, Phone and Digital plus every band from 160 m to 70 cm (60 m included, and the columns you don't chase can be hidden), a green **C** for confirmed and an amber **W** for worked. You choose what counts as confirmed (LoTW, cards, eQSL), can limit it to one callsign, hide what is already confirmed, and click a row to see its QSOs in the log. An optional **V** (verified) marks DXCC cells where LoTW has granted award credit; turn it on in **Settings → Awards** and run **Download verified credit** once on the LoTW page. When LoTW confirms a QSO, its DXCC entity replaces the one stored or taken from the country file. The QSO panel shows what the call you are typing would be worth for each award, and a download of confirmations lists what it newly confirmed (see [QSL and online services](#qsl-and-online-services)).
@@ -254,6 +261,10 @@ The **Awards** pane tracks **DXCC**, **WAS**, **WAZ**, **WPX**, **WAC**, **ITU z
 The **Marathon** button counts the countries and CQ zones worked in one calendar year, for all modes together or for CW, Phone or Digital alone. Deleted entities that come in with an imported log are counted and marked. For the current year it also shows how far ahead or behind you are on the same date last year, and a spot the Marathon needs is marked on the band map.
 
 ![DX Marathon](docs/screenshots/awards-marathon.png)
+
+**To confirm** lists the DXCC entities, modes and bands you have worked but never had confirmed, the most valuable first, each with one QSO to ask about and how to ask: LoTW, Club Log OQRS, or a card direct, by bureau or through a manager.
+
+![To confirm](docs/screenshots/awards-to-confirm.png)
 
 Awards you don't chase can be switched off in **Settings → Awards**. They disappear from the pane and from the award lines in the QSO panel, your log is untouched, and ticking one again brings it back as it was. Any award added in a later version starts switched on. **Spot flags** on the same page choose which awards, bands and modes make a cluster spot count as needed.
 
@@ -315,11 +326,13 @@ The **Queue** tab shows each queued card with the station's contact information 
 
 ## Statistics
 
-**Statistics…** in the ☰ menu opens a plain-text summary of the log, counted when the window opens or a filter changes (about half a second on 200,000 QSOs) with nothing running in the background. Filter by year or date range, band and mode (CW, Phone, Digital). It shows totals, busiest day and longest streak, DXCC progress by year (new entities and running total), QSOs by band, mode and continent, confirmation rates for LoTW, paper, QRZ, Club Log and eQSL, and your ten most worked entities and callsigns. The **Map** tab plots every place you have worked. **Copy summary** puts the text on the clipboard.
+**Statistics…** in the ☰ menu opens a plain-text summary of the log, counted when the window opens or a filter changes (about half a second on 200,000 QSOs) with nothing running in the background. Filter by year or date range, band and mode (CW, Phone, Digital). It shows totals, busiest day and longest streak, DXCC progress by year (new entities and running total), QSOs by band, mode and continent, confirmation rates for LoTW, paper, QRZ, Club Log and eQSL, and your ten most worked entities and callsigns. The **Map** tab plots every place you have worked, and **Year picture** draws one year as a single picture to save or copy and share. **Copy summary** puts the text on the clipboard.
 
 | | |
 | --- | --- |
 | ![Statistics summary](docs/screenshots/statistics.png) | ![Map of places worked](docs/screenshots/statistics-map.png) |
+
+<img src="docs/screenshots/year-picture.png" alt="Year picture" width="640">
 
 ## ADIF import and export
 
@@ -390,7 +403,7 @@ The full user guide is in [docs/user](docs/user/01-getting-started.md) and is bu
 
 **Radios and programs**: [Radios, split and rotator](docs/user/07-radios.md), [FTx monitor, WSJT-X and N1MM](docs/user/08-ftx-monitor.md), [UDP connections and startup programs](docs/user/16-udp-and-startup.md)
 
-**Spots and band map**: [DX cluster](docs/user/09-cluster.md), [Band map](docs/user/13-band-map.md), [POTA spots](docs/user/21-pota.md), [PSK Reporter](docs/user/24-psk-reporter.md), [Watch list](docs/user/14-watch-list.md), [DXpeditions](docs/user/17-dxpeditions.md), [Contests](docs/user/18-contests.md), [Propagation](docs/user/15-propagation.md), [Band openings and push alerts](docs/user/20-alerts.md)
+**Spots and band map**: [DX cluster](docs/user/09-cluster.md), [Band map](docs/user/13-band-map.md), [POTA spots](docs/user/21-pota.md), [PSK Reporter](docs/user/24-psk-reporter.md), [Watch list](docs/user/14-watch-list.md), [DXpeditions](docs/user/17-dxpeditions.md), [Contests](docs/user/18-contests.md), [Propagation](docs/user/15-propagation.md), [Best time to try](docs/user/25-best-time.md), [Band openings and push alerts](docs/user/20-alerts.md)
 
 **Awards and QSL**: [Awards](docs/user/11-awards.md), [Statistics](docs/user/19-statistics.md), [QSL](docs/user/10-qsl.md)
 
