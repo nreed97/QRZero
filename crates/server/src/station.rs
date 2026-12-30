@@ -411,10 +411,10 @@ struct Inner {
 
 impl Inner {
     /// What a station would add to this year's Marathon, within the bands and modes chosen for
-    /// spot flags. The flag is true when the kept count is for an earlier year.
-    fn marathon_need(&self, year: i32, country: Option<&str>, zone: Option<u32>, band: Option<&str>, mode: Option<&str>) -> (Option<MarathonNeed>, bool) {
+    /// spot flags and the Marathon's rules. The flag is true when the kept count is for an earlier year.
+    fn marathon_need(&self, year: i32, call: &str, country: Option<&str>, zone: Option<u32>, band: Option<&str>, mode: Option<&str>) -> (Option<MarathonNeed>, bool) {
         match &self.marathon {
-            Some((id, idx)) if self.goals.marathon && Some(*id) == self.active.log_id && qrzero_core::awards::goal_allows(&self.goals, band, mode) => {
+            Some((id, idx)) if self.goals.marathon && Some(*id) == self.active.log_id && qrzero_core::awards::goal_allows(&self.goals, band, mode) && qrzero_core::marathon::eligible(call, band, None) => {
                 let stale = idx.year != year;
                 (idx.need(country, zone).filter(|_| !stale), stale)
             }
@@ -428,7 +428,7 @@ impl Inner {
         }
         let country = qrzero_core::marathon::country(cty, call, None);
         let zone = entity.map(|e| u32::from(e.cq)).filter(|&z| z > 0);
-        self.marathon_need(year, country.as_ref().map(|(k, _)| k.as_str()), zone, band, Some(mode))
+        self.marathon_need(year, call, country.as_ref().map(|(k, _)| k.as_str()), zone, band, Some(mode))
     }
 
     fn ftx_color(&mut self, id: &str) -> u8 {
@@ -551,8 +551,10 @@ impl Hub {
             let before = self.lock().noted;
             let mut idx = MarathonIndex::new(year);
             let res = self.with_reader(|st| {
-                st.for_each_qso_between(log_id, &[], from, to, |_, call, _, dxcc, cqz, _| {
-                    idx.add(qrzero_core::marathon::country(cty.as_deref(), call, dxcc), qrzero_core::marathon::zone(cty.as_deref(), call, cqz));
+                st.for_each_qso_between(log_id, &[], from, to, |q| {
+                    if qrzero_core::marathon::eligible(q.call, q.band, q.prop_mode) {
+                        idx.add(qrzero_core::marathon::country(cty.as_deref(), q.call, q.dxcc), qrzero_core::marathon::zone(cty.as_deref(), q.call, q.cqz));
+                    }
                 })
             });
             match res {
@@ -596,7 +598,7 @@ impl Hub {
             .as_ref()
             .filter(|a| Some(a.log_id) == log_id)
             .map(|a| qrzero_core::awards::goal_hits(&a.index.hints(&q, goals.counts), goals, band, mode));
-        let (marathon, stale) = inner.marathon_need(year, country.as_ref().map(|(k, _)| k.as_str()), q.cq_zone, band, mode);
+        let (marathon, stale) = inner.marathon_need(year, call, country.as_ref().map(|(k, _)| k.as_str()), q.cq_zone, band, mode);
         drop(inner);
         if stale {
             self.recount_marathon();
@@ -872,9 +874,10 @@ impl Hub {
         }
         if let Some((id, idx)) = self.lock().marathon.as_mut() {
             let year = f.get("QSO_DATE").and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
-            if *id == log_id && year == Some(idx.year) {
+            let call = f.get("CALL").map_or("", |c| c.as_str());
+            let eligible = qrzero_core::marathon::eligible(call, f.get("BAND").map(String::as_str), f.get("PROP_MODE").map(String::as_str));
+            if *id == log_id && year == Some(idx.year) && eligible {
                 let cty = self.cty();
-                let call = f.get("CALL").map_or("", |c| c.as_str());
                 let dxcc = f.get("DXCC").and_then(|d| d.parse().ok());
                 let cqz = f.get("CQZ").and_then(|z| z.trim().parse().ok());
                 idx.add(qrzero_core::marathon::country(cty.as_deref(), call, dxcc), qrzero_core::marathon::zone(cty.as_deref(), call, cqz));

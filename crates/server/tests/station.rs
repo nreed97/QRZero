@@ -261,6 +261,14 @@ async fn wsjtx_decodes_carry_marathon_needs() {
     // Bands left out of the spot flags are left out here too.
     api.put("/award-goals", json!({"marathon": true, "bands": ["40m"]})).await;
     api.wait_for("/ftx", None, |v| v["decodes"][1]["marathon"].is_null()).await;
+
+    // The Marathon's rules stop at 6 m, so the same station on 2 m adds nothing.
+    api.put("/award-goals", json!({"marathon": true, "bands": []})).await;
+    api.wait_for("/ftx", None, |v| v["decodes"][1]["marathon"].is_object()).await;
+    wsjtx.send_to(&status(144_174_000, "FT8"), &server).await.unwrap();
+    wsjtx.send_to(&decode(45_030_000, -3, 800, "CQ JA1AAA PM95"), &server).await.unwrap();
+    let ftx = api.wait_for("/ftx", None, |v| v["decodes"].as_array().is_some_and(|d| d.len() == 3)).await;
+    assert_eq!((ftx["decodes"][2]["band"].as_str(), &ftx["decodes"][2]["marathon"]), (Some("2m"), &Value::Null), "{ftx}");
 }
 
 #[tokio::test]

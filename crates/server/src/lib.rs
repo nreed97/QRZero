@@ -1025,7 +1025,8 @@ struct MarathonQuery {
     calls: String,
     /// The calendar year; the current one when absent.
     year: Option<i32>,
-    /// "cw", "phone" or "digital" to count only that mode group; empty or "mixed" counts every mode.
+    /// "cw", "phone" or "digital" to count only that mode group, or "classic" for CW and SSB;
+    /// empty or "mixed" counts every mode.
     #[serde(default)]
     mode: String,
 }
@@ -1043,6 +1044,7 @@ async fn marathon(State(s): State<Shared>, Path(id): Path<i64>, Query(q): Query<
         "digital" => Some("DIGITAL"),
         _ => None,
     };
+    let classic = q.mode.eq_ignore_ascii_case("classic");
     let out = dbr(&s, move |st| {
         let year_of = |t: i64| chrono::DateTime::from_timestamp(t, 0).map_or(this_year, |d| chrono::Datelike::year(&d));
         let mut years: Vec<i32> = match st.qso_time_range(id, &calls)? {
@@ -1055,12 +1057,12 @@ async fn marathon(State(s): State<Shared>, Path(id): Path<i64>, Query(q): Query<
         }
         let mut tally = marathon::MarathonTally::default();
         let cty = cty.as_deref();
-        st.for_each_qso_between(id, &calls, marathon::year_start(year), marathon::year_start(year + 1), |qid, call, t, dxcc, cqz, mode| {
-            let this = mode.and_then(qrzero_core::awards::mode_group);
-            if group.is_some_and(|g| this != Some(g)) {
+        st.for_each_qso_between(id, &calls, marathon::year_start(year), marathon::year_start(year + 1), |q| {
+            let this = q.mode.and_then(qrzero_core::awards::mode_group);
+            if !marathon::eligible(q.call, q.band, q.prop_mode) || group.is_some_and(|g| this != Some(g)) || classic && !q.mode.is_some_and(marathon::classic) {
                 return;
             }
-            tally.add(qid, call, t, this, marathon::country(cty, call, dxcc), marathon::zone(cty, call, cqz));
+            tally.add(q.id, q.call, q.time_on, this, marathon::country(cty, q.call, q.dxcc), marathon::zone(cty, q.call, q.cqz));
         })?;
         Ok(tally.finish(year, years))
     })

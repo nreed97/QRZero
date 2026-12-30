@@ -59,11 +59,12 @@ export default function MarathonView({ logId, call, stamp, onShowQsos }: { logId
         <select value={data.year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Marathon year">
           {data.years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>{" "}
-        <select value={mode} onChange={(e) => (setMode(e.target.value), localSet("qrzero.marathonMode", e.target.value))} aria-label="Marathon mode" title="Count only QSOs in one mode group">
+        <select value={mode} onChange={(e) => (setMode(e.target.value), localSet("qrzero.marathonMode", e.target.value))} aria-label="Marathon mode" title="Count only QSOs in one mode group, or CW and SSB for the Classic overlay">
           <option value="mixed">Mixed</option>
           <option value="cw">CW</option>
           <option value="phone">Phone</option>
           <option value="digital">Digital</option>
+          <option value="classic">Classic (CW + SSB)</option>
         </select>{" "}
         Score <span className="marathon-score">{data.score}</span>{" "}
         <span className="muted small">({data.countries.length} countries + {data.zones.length} zones)</span>
@@ -112,11 +113,11 @@ export default function MarathonView({ logId, call, stamp, onShowQsos }: { logId
               <td>{h.digital ? "x" : ""}</td>
             </tr>
           ))}
-          {countries.length === 0 && <tr><td className="muted" colSpan={6}>No {mode === "mixed" ? "" : `${mode === "cw" ? "CW" : mode} `}QSOs in {data.year}.</td></tr>}
+          {countries.length === 0 && <tr><td className="muted" colSpan={6}>No {mode === "mixed" ? "" : mode === "classic" ? "CW or SSB " : `${mode === "cw" ? "CW" : mode} `}QSOs in {data.year}.</td></tr>}
         </tbody>
       </table>
       <div className="ftx-msg small muted">
-        Countries are DXCC entities plus the WAE-only ones in the country file (Sicily, Shetland and so on), each counted once a year on any band; Mixed counts every mode, or pick CW, Phone or Digital to count only those QSOs; no confirmations are needed. Zones are CQ zones. Newest first; click one to see its QSOs.
+        Countries are DXCC entities plus the WAE-only ones in the country file (Sicily, Shetland and so on), each counted once a year on any band from 160 to 6 m; Mixed counts every mode, or pick CW, Phone, Digital or Classic (CW and SSB) to count only those QSOs; no confirmations are needed. Zones are CQ zones. Newest first; click one to see its QSOs.
       </div>
     </div>
   );

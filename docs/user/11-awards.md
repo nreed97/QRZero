@@ -82,13 +82,21 @@ QRZero can't tell who uses LoTW on its own. **Get LoTW user list** downloads ARR
 
 ## DX Marathon
 
-The **Marathon** button shows one calendar year of the CQ DX Marathon: the countries and CQ zones you have worked that year. Pick the year in the box at the top; it starts on the current one. The score is countries plus zones. No confirmations are needed, so every QSO counts, on any band. The mode box next to the year is **Mixed** to start with, which counts every mode; pick **CW**, **Phone** or **Digital** to count only QSOs in that mode group, for a single-mode entry. Your choice is remembered.
+The **Marathon** button shows one calendar year of the CQ DX Marathon: the countries and CQ zones you have worked that year. Pick the year in the box at the top; it starts on the current one. The score is countries plus zones. No confirmations are needed. The mode box next to the year is **Mixed** to start with, which counts every mode; pick **CW**, **Phone** or **Digital** to count only QSOs in that mode group, for a single-mode entry, or **Classic** to count only CW and SSB (no FM, AM or digital voice), for the Classic overlay. Your choice is remembered.
 
-Countries are the DXCC entities plus the extra WAE ones the country file lists (Sicily, Shetland, the Vienna International Centre and so on). A QSO's country comes from its call in the country file, unless its DXCC field names a different DXCC entity (one LoTW corrected, say). Zones come from the CQ zone field, or the country file when it is blank.
+These QSOs are left out, as the Marathon rules require:
+
+- Bands other than 160 m through 6 m (60 m and the WARC bands count).
+- Calls ending in /MM or /AM.
+- Contacts through a repeater, EchoLink, IRLP, the internet or a satellite, when the QSO's ADIF PROP_MODE field says so.
+
+G, M and 2E calls with no regional letter, such as G0ABC or M3QRS, count as England wherever the station was. Calls with a regional letter, such as GM3ABC or MW3QRS, count for that region.
+
+Countries are the DXCC entities plus the extra WAE ones the country file lists (Sicily, Shetland, the Vienna International Centre and so on). Apart from the UK calls above, a QSO's country comes from its call in the country file, unless its DXCC field names a different DXCC entity (one LoTW corrected, say). Zones come from the CQ zone field, or the country file when it is blank.
 
 The 40 zones are shown as a grid, worked ones shaded; hover over one to see the first QSO with it. Below is every country worked that year, newest first, with the first QSO and its date, and an x under CW, Phone or Digital for each mode group you have worked it on that year. A blank mode column is a country you still need on that mode. The zone tooltips list the modes too. Click a zone or country to see the QSOs with that call in the log. Pick one of your callsigns at the top to count only QSOs made with it. While the current year is shown, a line under the score gives what you had by the same date (UTC) last year and how far ahead or behind you are, for the same mode and callsign choice.
 
-QRZero only counts. It doesn't check the Marathon's own rules for your entry (which category you enter, or bands and modes the rules leave out); check those before you send in a score.
+QRZero doesn't check the rest of the rules for your entry, such as your entry class, one station location and at most two callsigns; check those before you send in a score.
 
 ## CW club awards
 
@@ -146,7 +154,7 @@ When none of that applies, it says *Nothing new for awards, all confirmed*. The 
 - The awards to chase: **DXCC**, **WAZ**, **WPX**, **WAC**, **ITU** and **IOTA**. These are the ones a spot can be placed in from its call, band and mode (IOTA only when the spot comment gives a reference like `OC-001`). DXCC is ticked to begin with.
 - **Flag a new band** and **Flag a new mode** (CW, Phone, Digital) for something you have already worked.
 - **Flag worked but not confirmed**: a slot you have worked but not had confirmed, as another chance at a confirmation. Tick which confirmations count.
-- **DX Marathon**: a country (DXCC or WAE) or CQ zone not yet worked this calendar year, on spots and on FT8/FT4 decodes in the FTx monitor. Switch it off when you aren't entering the Marathon. While it is on, QRZero keeps a small list of this year's countries and zones; off, it keeps nothing.
+- **DX Marathon**: a country (DXCC or WAE) or CQ zone not yet worked this calendar year, on spots and on FT8/FT4 decodes in the FTx monitor, on 160 m through 6 m and not from a /MM or /AM station. Switch it off when you aren't entering the Marathon. While it is on, QRZero keeps a small list of this year's countries and zones; off, it keeps nothing.
 - **Bands** and **Modes**: spots on other bands or modes are never flagged, for any of the above.
 
 Changes apply at once, to the spots already listed too. The QSO panel's award lines aren't affected. Of these settings, the FTx monitor follows only **DX Marathon**, with its **Bands** and **Modes**; its other flags have their own settings (see **FTx monitor**).

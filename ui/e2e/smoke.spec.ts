@@ -1003,6 +1003,9 @@ test("first run, log, import, search, edit and export", async ({ page }) => {
   await page.getByLabel("Marathon mode").selectOption("cw");
   await expect(async () => expect(Number(await page.locator(".marathon-score").textContent())).toBeLessThanOrEqual(mixedScore)).toPass();
   await page.screenshot({ path: "e2e-results/awards-marathon-cw.png" });
+  await page.getByLabel("Marathon mode").selectOption("classic");
+  await expect(async () => expect(Number(await page.locator(".marathon-score").textContent())).toBeLessThanOrEqual(mixedScore)).toPass();
+  await page.screenshot({ path: "e2e-results/awards-marathon-classic.png" });
   await page.getByLabel("Marathon mode").selectOption("mixed");
   await page.getByRole("button", { name: "SKCC" }).click();
   const centurion = page.locator(".club-table tbody tr", { hasText: "Centurion" }).first();

@@ -256,6 +256,17 @@ async fn dx_marathon_counts_one_year() {
         async move { api.get(&format!("/logs/{log}/marathon?year=2026&mode={mode}")).await["score"].as_u64() }
     };
     assert_eq!((score("mixed").await, score("cw").await, score("phone").await, score("digital").await), (Some(6), Some(4), Some(2), Some(0)));
+    // Classic takes CW and SSB but not FM, and nothing counts from 2 m, a /MM or a repeater.
+    for (call, band, mode, prop, dxcc, cqz) in [
+        ("VK3ABC", "10m", "FM", "", "150", "30"),
+        ("XE1ABC", "2m", "SSB", "", "50", "6"),
+        ("LU1ABC/MM", "20m", "CW", "", "100", "13"),
+        ("PY1ABC", "10m", "FM", "RPT", "108", "11"),
+    ] {
+        let fields = json!({"CALL": call, "QSO_DATE": "20260106", "TIME_ON": "1200", "BAND": band, "MODE": mode, "PROP_MODE": prop, "DXCC": dxcc, "CQZ": cqz});
+        api.post(&format!("/logs/{log}/qsos"), json!({"fields": fields})).await;
+    }
+    assert_eq!((score("mixed").await, score("phone").await, score("classic").await), (Some(8), Some(4), Some(6)));
 }
 
 /// What the stand-in ntfy server got: (topic, title, priority, authorization, body).
