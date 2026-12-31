@@ -51,11 +51,12 @@
 <ul>
 <li>Boxes filled by a lookup are coloured differently from what you typed, and what you type always wins.</li>
 <li>Type a frequency and the band is set; choose a mode and the usual report is filled in. The Mode box offers a short list of your own: add any ADIF mode under <b>Settings &rarr; Modes</b>.</li>
+<li>A <b>QSL</b> line in the Station pane says how to get a card or confirmation from the station.</li>
 <li><b>Enter date/time</b> lets you log from a paper log after the fact.</li>
 <li>The <b>Station</b> pane tells you if a call would be new for any award. <b>Worked before</b> lists every earlier QSO with the station; <b>Full</b> adds a summary line of bands, modes and confirmations. Click a cell in the slot grid to list every QSO in that slot.</li>
 <li>Double-click any QSO in the log to edit all of its fields in its own window, or select many and use <b>Bulk edit</b> to set one field on all of them.</li>
 </ul>
-<figure><img src="img/station-panel.webp" alt="Station pane" loading="lazy" width="314" height="453"><figcaption>The Station pane: location, award value and the band-by-mode slot grid (W worked, C confirmed).</figcaption></figure>
+<figure><img src="img/station-panel.webp" alt="Station pane" loading="lazy" width="378" height="531"><figcaption>The Station pane: location, award value and the band-by-mode slot grid (W worked, C confirmed).</figcaption></figure>
 
 <h2 id="radio">4. Connect a radio</h2>
 <p>Add your radio under <b>Settings &rarr; Equipment</b> and pick a <b>Rig control</b> method:</p>
@@ -67,30 +68,35 @@
 <tr><td>Icom CI-V</td><td>IC-7300, IC-7610, IC-705 and others over USB.</td></tr>
 </tbody></table>
 <p>Pick the radio in the QSO panel and the frequency, band and mode follow your tuning. Typing a frequency or changing mode tunes the radio. With several radios (SO2R, Flex slices) use <kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>Alt</kbd>+<kbd>2</kbd> to switch. A rotator can be added the same way: Hamlib rotctld, Yaesu GS-232 over serial or TCP, or PstRotatorAz.</p>
-<figure><img src="img/settings-radios.webp" alt="Radio settings" loading="lazy" width="940" height="640"><figcaption>Settings, Radios.</figcaption></figure>
+<figure><img src="img/settings-equipment.webp" alt="Equipment settings" loading="lazy" width="940" height="640"><figcaption>Settings, Equipment.</figcaption></figure>
 
 <h2 id="digital">5. WSJT-X, JTDX and N1MM+</h2>
-<p>QRZero listens over UDP. In WSJT-X or JTDX open <b>File &rarr; Settings &rarr; Reporting</b>, set the UDP Server to <code>127.0.0.1</code> port <code>2237</code> and tick <b>Accept UDP requests</b>. Logged QSOs then arrive in your log and decodes appear in the <b>FTx monitor</b> pane, coloured by what you need.</p>
+<p>QRZero listens over UDP. In WSJT-X or JTDX open <b>File &rarr; Settings &rarr; Reporting</b>, set the UDP Server to <code>127.0.0.1</code> port <code>2237</code> and tick <b>Accept UDP requests</b>. Logged QSOs then arrive in your log and decodes appear in the <b>FTx monitor</b> pane, coloured by what you need. The address and port are set in QRZero under <b>Settings &rarr; Radios and programs</b>. If the decodes show that the computer's clock is out, QRZero shows <b>Check clock</b>.</p>
 <p>For N1MM Logger+ open <b>Config &rarr; Configure Ports, Mode Control, Winkey, etc &rarr; Broadcast Data</b>, tick <b>Contacts</b> and <b>Radio</b>, and use the address <code>127.0.0.1:12060</code>. QSOs you log, edit or delete in N1MM are followed by QRZero.</p>
-<figure><img src="img/ftx-monitor.webp" alt="FTx monitor" loading="lazy" width="1600" height="400"><figcaption>The FTx monitor. Stations calling you are pinned at the top.</figcaption></figure>
+<figure><img src="img/settings-radios.webp" alt="Radios and programs settings" loading="lazy" width="940" height="640"><figcaption>Settings, Radios and programs.</figcaption></figure>
+<figure><img src="img/ftx-monitor.webp" alt="FTx monitor" loading="lazy" width="1600" height="774"><figcaption>The FTx monitor. Stations calling you are pinned at the top.</figcaption></figure>
 
 <h2 id="spots">6. Spots and alerts</h2>
 <p>Connect to a DX cluster in <b>Settings &rarr; DX cluster</b>. Spots that would be new for you are flagged, and the <b>Needed now</b> pane can play a sound or pop up an alert. Click a spot to tune the radio; for split spots the radio is set up in split too. <b>Needed now</b> puts the most wanted entities first, using Club Log's Most Wanted ranking. The <b>Band map</b> and <b>Watch list</b> keep the stations you care about in view, and the <b>Spotted me</b> pane lists the spots of your own callsigns so you can see who hears you. The optional <b>POTA spots</b> pane (turn it on from <b>Layout</b>) lists the Parks on the Air activators on the air, flagged by what you need.</p>
 <p>To get alerts away from the radio, open <b>Settings &rarr; Alerts</b>, tick <b>Send alerts through ntfy</b> and subscribe to the topic in the free ntfy app on your phone. Needed spots, watch list hits and DXpeditions you still need are sent while QRZero runs.</p>
+<p>The <b>DXpeditions</b> pane lists operations on the air and coming up; click a row for its band and mode scorecard. <b>Alert when a band opens</b>, also under <b>Settings &rarr; Alerts</b>, tells you when stations near you start hearing a part of the world you chose. The optional <b>PSK Reporter</b> pane (turn it on from <b>Layout</b>, then tick <b>Feed on</b>) shows who is hearing up to 20 calls you are after.</p>
 <p>To spot a station you just worked, use <b>Spot&hellip;</b> in the entry panel. It shows the exact line that will go to the cluster and sends nothing until you click <b>Send spot</b>.</p>
-<figure><img src="img/cluster.webp" alt="Cluster pane" loading="lazy" width="1600" height="203"><figcaption>The cluster pane with spot flags.</figcaption></figure>
-<figure><img src="img/spotted-me.webp" alt="Spotted me pane" loading="lazy" width="1600" height="203"><figcaption>The Spotted me pane lists who is hearing you.</figcaption></figure>
+<figure><img src="img/cluster.webp" alt="Cluster pane" loading="lazy" width="1600" height="433"><figcaption>The cluster pane with spot flags.</figcaption></figure>
+<figure><img src="img/spotted-me.webp" alt="Spotted me pane" loading="lazy" width="1600" height="226"><figcaption>The Spotted me pane lists who is hearing you.</figcaption></figure>
+<figure><img src="img/psk-reporter.webp" alt="PSK Reporter pane" loading="lazy" width="1600" height="249"><figcaption>The PSK Reporter pane.</figcaption></figure>
 
 <h2 id="awards">7. Awards</h2>
 <p>The <b>Awards</b> tab tracks DXCC, WAS, WAZ, WPX and the CQ DX Marathon as you log, plus SKCC, CWops, NAQCC and FISTS for CW operators. Worked and confirmed are shown separately. Use <b>Settings &rarr; Awards</b> to hide the ones you do not chase, or to switch on <b>V</b> for DXCC credit granted by LoTW. DXCC also shows 5BDXCC band by band and the Honor Roll; WAS has 5BWAS and Triple Play, and WAZ has 5BWAZ.</p>
-<figure><img src="img/awards.webp" alt="Awards pane" loading="lazy" width="1600" height="501"><figcaption>Awards summary.</figcaption></figure>
+<p>The <b>Marathon</b> button scores one calendar year of the CQ DX Marathon by the 2027 rules, and shows how you compare with the same date last year. <b>To confirm</b> lists what you have worked but not confirmed, the most valuable first, with how to ask for each. <b>Best time to try&hellip;</b> in the &#9776; menu shows the bands and UTC hours when your log has reached a country.</p>
+<figure><img src="img/awards.webp" alt="Awards pane" loading="lazy" width="1600" height="580"><figcaption>Awards summary.</figcaption></figure>
+<figure><img src="img/awards-marathon.webp" alt="DX Marathon" loading="lazy" width="1600" height="580"><figcaption>The DX Marathon for one year.</figcaption></figure>
 
 <h2 id="qsl">8. QSLs and uploads</h2>
 <p>Open the <b>QSL</b> window from the &#9776; menu. Each service (LoTW, Club Log, QRZ Logbook, eQSL) can upload new QSOs automatically a couple of minutes after you log, or in bulk for a date range after a preview. Confirmations can be downloaded back so your Awards stay current. For paper cards, mark a card received or queue one to send, review the queue with full QSO and contact details, print labels, and mark them sent.</p>
-<figure><img src="img/qsl-online.webp" alt="Online QSL settings" loading="lazy" width="940" height="632"><figcaption>Online services in the QSL window.</figcaption></figure>
+<figure><img src="img/qsl-online.webp" alt="Online QSL settings" loading="lazy" width="940" height="527"><figcaption>Online services in the QSL window.</figcaption></figure>
 
 <h2 id="import">9. Import and export</h2>
-<p>Choose <b>Import ADIF&hellip;</b> from the &#9776; menu, pick the file and the location those QSOs were made from. Leave <b>Skip duplicates</b> on, so importing the same file twice is safe. Fields another program added for itself are kept and come back out on a <b>Full</b> export. QRZero makes daily backups automatically; restore one from <b>Settings &rarr; Backups</b>. <b>Statistics&hellip;</b> in the &#9776; menu sums up the log: DXCC progress by year, confirmation rates and your most worked entities and calls.</p>
+<p>Choose <b>Import ADIF&hellip;</b> from the &#9776; menu, pick the file and the location those QSOs were made from. Leave <b>Skip duplicates</b> on, so importing the same file twice is safe. Fields another program added for itself are kept and come back out on a <b>Full</b> export. QRZero makes daily backups automatically and before an import; <b>Settings &rarr; Backups</b> restores one, and can keep them in another folder, such as on a second drive. <b>Statistics&hellip;</b> in the &#9776; menu sums up the log: DXCC progress by year, confirmation rates and your most worked entities and calls. Its <b>Year picture</b> tab draws one year as a picture you can save or copy.</p>
 
 <h2 id="layout">10. Arrange the window</h2>
 <p>Panes can be dragged into tab groups, resized, hidden or popped out to another screen. Use the <b>Layout</b> button in the top bar to show or hide panes and to save and recall layouts. The main window and pop-outs reopen at the size and place you left them, and pop-outs can be kept on top of other windows. QRZero draws its own title bar; untick <b>Frameless windows</b> in <b>Settings &rarr; General</b> for the system frame.</p>
