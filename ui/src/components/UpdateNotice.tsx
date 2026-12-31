@@ -6,7 +6,7 @@ import type { UpdateInfo } from "../types";
 /** Settings fires this after the check is turned on or off, so the notice follows at once. */
 export const UPDATES_CHANGED = "qrzero-updates-changed";
 
-const DISMISSED = "update_dismissed";
+const DISMISSED = "qrzero.updateDismissed";
 
 /**
  * A small link in the top bar when a newer release is out. The server checks GitHub once a day;

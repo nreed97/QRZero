@@ -37,7 +37,11 @@ export function usePref<T>(key: string, fallback: T): [T, (v: T) => void, boolea
 export function localGet<T>(key: string, fallback: T): T {
   try {
     const v = localStorage.getItem(key);
-    return v ? { ...fallback, ...JSON.parse(v) } : fallback;
+    if (!v) return fallback;
+    const saved = JSON.parse(v);
+    // A single value (a mode name, a tick box) is returned as it is; settings are laid over the defaults.
+    if (typeof fallback !== "object") return typeof saved === typeof fallback ? saved : fallback;
+    return { ...fallback, ...saved };
   } catch {
     return fallback;
   }
