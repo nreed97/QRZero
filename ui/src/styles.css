@@ -178,7 +178,7 @@ kbd { font: 11px var(--mono); opacity: 0.75; margin-left: 4px; }
 .topbar > .notice { flex: 0 1 auto; min-width: 0; }
 /* A very narrow window drops the radio's name and the QSO count (still in the tooltips) rather than push the menus off the bar. */
 @media (max-width: 1100px) {
-  .topbar .vfo .vfo-name, .topbar > .tb-count { display: none; }
+  .topbar .vfo .vfo-name, .topbar > .tb-count, .topbar > .new-year { display: none; }
 }
 /* Narrower than any real desktop window: wrap rather than scroll the page sideways. */
 @media (max-width: 900px) {
@@ -481,6 +481,8 @@ table.list.fields input:not([type=checkbox]), table.list.fields select { width: 
 .update-notice .link-x { border: 0; background: none; color: var(--muted); padding: 0 3px; cursor: pointer; font-size: 14px; line-height: 1; }
 .clock-notice { font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; color: var(--err); font-weight: 600; }
 .clock-notice .link-x { border: 0; background: none; color: var(--muted); padding: 0 3px; cursor: pointer; font-size: 14px; line-height: 1; }
+.new-year { font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.new-year .link-x { border: 0; background: none; color: var(--muted); padding: 0 3px; cursor: pointer; font-size: 14px; line-height: 1; }
 .notice { font-size: 12px; color: var(--accent); max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .ftx { background: var(--panel); border: 1px solid var(--line); border-top: none; border-radius: 0 0 3px 3px; display: flex; flex-direction: column; }
