@@ -92,7 +92,7 @@ The window is made of panes. Each pane has a tab at its top, and panes can share
 
 | Pane | What it's for |
 | --- | --- |
-| Top bar | Pick the log, the station callsign and the location you are logging from. The radio readout follows, then the QSO count, the UTC clock and the **Layout** menu on the right. The bar stays on one row at any window width: on a small screen the location, log and radio names shorten (hover for the full name), and below about 1100 px wide the radio name and QSO count are left out (and under 900 px the bar wraps). |
+| Top bar | Pick the log, the station callsign and the location you are logging from. The radio readout follows, then the QSO count, the UTC clock and the **Layout** menu on the right. The bar stays on one row at any window width: on a small screen the location, log and radio names shorten (hover for the full name), and below about 1100 px wide the radio name and QSO count are left out (and under 900 px the bar wraps). On 31 December and 1 January a short New Year greeting sits beside the clock; its **×** hides it until the next New Year, and it is left out below about 1100 px. |
 | New QSO | Type the QSO and press <kbd>Enter</kbd> to log it. |
 | Worked before | Every earlier QSO with the call you are typing. |
 | Station | Details about the station you are working. |

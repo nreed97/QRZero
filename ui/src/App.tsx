@@ -6,6 +6,7 @@ import { barMouseDown } from "./frame";
 import VfoBar from "./components/VfoBar";
 import UpdateNotice from "./components/UpdateNotice";
 import ClockNotice from "./components/ClockNotice";
+import NewYear from "./components/NewYear";
 import type { Equipment, Fields, Location, Log, LookupResult, Qso, QsoFilter, SlotPick, StationCallsign } from "./types";
 import { localClock, utcClock } from "./util";
 import { useDisplay } from "./display";
@@ -102,10 +103,13 @@ function Clock({ localTime }: { localTime: boolean }) {
   }, []);
   // With local time on, it sits under the UTC time so the clock stays narrow.
   return (
-    <span className={`clock${localTime ? " two" : ""}`} title={localTime ? "UTC, then your computer's time" : "UTC"}>
-      {utcClock(now)}
-      {localTime && <span className="muted local">{localClock(now)} local</span>}
-    </span>
+    <>
+      <NewYear now={now} />
+      <span className={`clock${localTime ? " two" : ""}`} title={localTime ? "UTC, then your computer's time" : "UTC"}>
+        {utcClock(now)}
+        {localTime && <span className="muted local">{localClock(now)} local</span>}
+      </span>
+    </>
   );
 }
 
